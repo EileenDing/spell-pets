@@ -801,11 +801,12 @@ function startSession() {
   roundIntro();
 }
 function cur() { return P.order[P.round][P.idx]; }
+const lastRound = () => P && P.mode === 'labx' ? 2 : 3;
 function renderPlayTop() {
-  $('#roundLabel').textContent = P.mode === 'place' ? `Level test \u00b7 part ${P.gi + 1} of 3` : P.round <= 3 ? (P.mode === 'zh' ? ZH_ROUND : ROUND_INFO)[P.round].name : 'Results';
+  $('#roundLabel').textContent = P.mode === 'place' ? `Level test \u00b7 part ${P.gi + 1} of 3` : P.round <= lastRound() ? (P.mode === 'labx' ? LABX_ROUND : P.mode === 'zh' ? ZH_ROUND : ROUND_INFO)[P.round].name : 'Results';
   $('#roundLabel').classList.toggle('zh', P.mode === 'zh');
   setQuitLabel();
-  const list = P.mode === 'place' ? P.list : P.round <= 3 ? P.order[P.round] : [];
+  const list = P.mode === 'place' ? P.list : P.round <= lastRound() ? P.order[P.round] : [];
   $('#pips').innerHTML = list.map((it, i) => { const r = P.res[it.id][(P.mode === 'place' ? it.type : P.round) - 1]; return `<i class="${r === true ? 'ok' : r === false ? 'no' : ''} ${i === P.idx ? 'now' : ''}"></i>`; }).join('');
   $('#quitBar').hidden = true;
 }
@@ -819,6 +820,7 @@ function roundIntro() {
       <button class="btn big go" id="goRound"><span class="zh">\u5f00\u59cb\uff01</span></button></div>`;
     $('#goRound').addEventListener('click', () => { P.idx = 0; showQuestion(); }); $('#goRound').focus(); return;
   }
+  if (P.mode === 'labx') return labxIntro(n, reviews);
   $('#stage').innerHTML = `<div class="panel intro">
     <p class="eyebrow">${P.mode === 'lab' ? `Brainpower Lab \u00b7 Unit ${P.unit} \u00b7 ` : P.mode === 'chal' ? `English Challenge \u00b7 ${CH_PARTS[P.part].name} \u00b7 ` : ''}Round ${n} of 3</p>
     <h2 class="rt">${['', 'Shoot it', 'Spell it', 'Use it'][n]}</h2>
@@ -831,13 +833,14 @@ function roundIntro() {
 function showQuestion() {
   if (P.mode === 'place') P.round = P.list[P.idx].type;
   P.busy = false; PICK = null; renderPlayTop();
+  if (P.mode === 'labx') { if (P.round === 1) qMeaning(); else qSentence(); return; }
   if (P.round === 1) qShoot(); else if (P.mode === 'zh') { if (P.round === 2) zhSpell(); else zhSentence(); } else if (P.round === 2) qSpell(); else qSentence();
 }
 function next() {
   if (!P || currentScreen !== 'play') return;   // a delayed 'next' after the player already left
   if (P.mode === 'place') { P.idx++; return P.idx >= P.list.length ? placeGroupDone() : showQuestion(); }
   P.idx++;
-  if (P.idx >= P.order[P.round].length) { P.round++; if (P.round > 3) return P.mode === 'zh' ? finishZh() : finishSession(); roundIntro(); }
+  if (P.idx >= P.order[P.round].length) { P.round++; if (P.round > lastRound()) return P.mode === 'zh' ? finishZh() : finishSession(); roundIntro(); }
   else showQuestion();
 }
 function mark(ok) {
@@ -848,6 +851,7 @@ function mark(ok) {
 function noteMistake(id) {
   const t = today();
   if (P.mode === 'lab') { const L = labState(); L.seen[id] = 1; L.miss[id] = t; delete L.ok[id]; }
+  else if (P.mode === 'labx') { const L = labxState(); L.miss[id] = t; delete L.ok[id]; }
   else if (P.mode === 'zh') { zhState().mistakes[id] = t; }
   else if (P.mode !== 'place') { S.mistakes[id] = t; S.seen[id] = 1; }
   else return;
@@ -880,7 +884,7 @@ function setQuitLabel() { const zh = isZhMode(); $('#quit').innerHTML = zh ? '\u
 function askExit() {
   if (!P) return exitPlay();
   const answered = P.res && Object.values(P.res).some(r => r.some(v => v !== null));
-  const finished = P.mode !== 'place' && P.mode !== 'zhplace' && P.round > 3;
+  const finished = P.mode !== 'place' && P.mode !== 'zhplace' && P.round > lastRound();
   if (!answered || finished) return exitPlay();
   const bar = $('#quitBar'), zh = isZhMode(), test = P.mode === 'place' || P.mode === 'zhplace';
   bar.querySelector('span').innerHTML = zh ? `<span class="zh">${test ? '\u73b0\u5728\u9000\u51fa\u6d4b\u8bd5\u5417\uff1f\u4ee5\u540e\u53ef\u4ee5\u91cd\u65b0\u6d4b\u3002' : '\u73b0\u5728\u9000\u51fa\u5417\uff1f\u8fd9\u4e00\u8bfe\u7684\u91d1\u5e01\u4e0d\u4f1a\u4fdd\u5b58\u3002'}</span>` : test ? 'Leave the level test? You can take it again any time.' : "Leave this session? Coins from it won't be saved.";
@@ -1104,11 +1108,12 @@ function placeFinish(gi, start) {
 function finishSession() {
   stopArena();
   const t = today(); let earned = 0, right = 0; const pet0 = S.pets[S.active];
-  const LB = P.mode === 'lab' ? labState() : null, labU = LB ? P.unit : 0, CHP = P.mode === 'chal' ? P.part : -1;
+  const LX = P.mode === 'labx' ? labxState() : null, LB = P.mode === 'lab' ? labState() : LX, labU = LB ? P.unit : 0, CHP = P.mode === 'chal' ? P.part : -1;
   const rows = P.items.map(it => {
     const r = P.res[it.id], all = r.every(v => v === true), w = BY_ID[it.id];
     const pay = all ? (it.review ? 2 : 1) : 0; earned += pay; if (all) right++;
-    if (LB) { LB.seen[it.id] = 1; if (all) { LB.ok[it.id] = 1; delete LB.miss[it.id]; } else LB.miss[it.id] = t; }
+    if (LX) { if (all) { LX.ok[it.id] = 1; delete LX.miss[it.id]; } else LX.miss[it.id] = t; }
+    else if (LB) { LB.seen[it.id] = 1; if (all) { LB.ok[it.id] = 1; delete LB.miss[it.id]; } else LB.miss[it.id] = t; }
     else { S.seen[it.id] = 1; if (all) delete S.mistakes[it.id]; else S.mistakes[it.id] = t; }
     return { w, r, pay, review: it.review };
   });
@@ -1119,7 +1124,7 @@ function finishSession() {
   const pdayNote = !freshRows.length || S.pday.paid ? '' : !S.pday.miss
     ? `<p class="pday">${icon('star', 'pstar')} Perfect day so far: all ${S.pday.n} new word${S.pday.n === 1 ? '' : 's'} right! Keep it up for a ${coinAmt(PERFECT_BONUS)} bonus next time.</p>`
     : wasPerfect ? `<p class="pday miss">A new word was missed, so there is no perfect-day bonus today. Try again tomorrow!</p>` : '';
-  const sres = noteStreak(P.mode === 'lab' ? 'lab' : P.mode === 'chal' ? 'chal' : 'en'), firstToday = sres === 'new' || sres === 'thawed';
+  const sres = noteStreak(P.mode === 'lab' || P.mode === 'labx' ? 'lab' : P.mode === 'chal' ? 'chal' : 'en'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins += earned; S.earned += earned; S.sessions++;
   notePetDay(pet0); addBond(pet0, P.items.filter(it => P.res[it.id].every(v => v === true)).length);
   { const cy = eggSessions() % EGG_CYCLE, msg = { [EGG_FIND]: 'You found a mystery egg! Look in your nest on the home screen.', [EGG_WIGGLE]: 'Your mystery egg started to wiggle!', [EGG_CRACK]: 'Crack! Your egg is cracking. It will hatch very soon!' }[cy];
@@ -1129,15 +1134,15 @@ function finishSession() {
   $('#roundLabel').textContent = 'Results'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   $('#stage').innerHTML = `<div class="panel results">
     <div class="res-head"><img class="pxi petimg big" src="${petURL(pet)}" alt=""><div>
-      <p class="eyebrow">${LB ? `Brainpower Lab \u00b7 Unit ${labU}` : CHP >= 0 ? `English Challenge \u00b7 ${CH_PARTS[CHP].name}` : 'Session done'}</p><h2 class="rt">${right} of ${P.items.length} words mastered</h2>
+      <p class="eyebrow">${LX ? `Extra Challenge \u00b7 Unit ${labU}` : LB ? `Brainpower Lab \u00b7 Unit ${labU}` : CHP >= 0 ? `English Challenge \u00b7 ${CH_PARTS[CHP].name}` : 'Session done'}</p><h2 class="rt">${right} of ${P.items.length} words mastered</h2>
       <p class="earn">You earned ${coinAmt(earned)}</p>
       ${streakLine(sres)}${pdayNote}</div></div>
-    <ul class="reslist">${rows.map(x => `<li><span class="rw">${esc(x.w.w)}${x.review ? '<em>review</em>' : ''}</span><span class="marks">${x.r.map((v, i) => `<span title="Round ${i + 1}">${icon(v ? 'check' : 'cross')}</span>`).join('')}</span><span class="pay ${x.pay ? '' : 'zero'}">${x.pay ? '+$' + x.pay : '$0'}</span></li>`).join('')}</ul>
-    ${rows.some(x => !x.pay) ? `<p class="muted">${LB ? 'Missed words come back first next time you play this unit, worth $2 each.' : CHP >= 0 ? 'Missed words come back in this stage from tomorrow, worth $2 each.' : 'Missed words go into your Mistake Notebook and come back tomorrow, worth $2 each.'}</p>` : ''}
+    <ul class="reslist">${rows.map(x => `<li><span class="rw">${esc(x.w.w)}${x.review ? '<em>review</em>' : ''}</span><span class="marks">${x.r.map((v, i) => `<span title="${LX ? ['Meaning', 'Use it'][i] : 'Round ' + (i + 1)}">${icon(v ? 'check' : 'cross')}</span>`).join('')}</span><span class="pay ${x.pay ? '' : 'zero'}">${x.pay ? '+$' + x.pay : '$0'}</span></li>`).join('')}</ul>
+    ${rows.some(x => !x.pay) ? `<p class="muted">${LX ? 'Missed words are marked to fix and pay $2 each when you get them right next time.' : LB ? 'Missed words come back first next time you play this unit, worth $2 each.' : CHP >= 0 ? 'Missed words come back in this stage from tomorrow, worth $2 each.' : 'Missed words go into your Mistake Notebook and come back tomorrow, worth $2 each.'}</p>` : ''}
     <div class="row"><button class="btn go big" id="again">${LB ? 'Play again' : 'Play 10 more'}</button><button class="btn" id="toHome">${LB ? 'Back to the Lab' : CHP >= 0 ? 'Back to the Challenge' : 'Home'}</button></div></div>`;
   P = null;
   const backTo = () => { if (LB) { chalId = 'lab'; route('chal'); } else if (CHP >= 0) { chalId = 'en'; route('chal'); } else route('home'); };
-  $('#again').addEventListener('click', () => claimRewards(LB ? () => startLab(labU) : CHP >= 0 ? () => startChal(CHP) : startSession));
+  $('#again').addEventListener('click', () => claimRewards(LX ? () => startLabX(labU) : LB ? () => startLab(labU) : CHP >= 0 ? () => startChal(CHP) : startSession));
   $('#toHome').addEventListener('click', () => claimRewards(backTo));
   setTimeout(() => { if (rewardQueue().length || LTD_QUEUE.length) claimRewards(backTo); }, 900);
 }
@@ -1418,7 +1423,8 @@ function boot() {
     if (!P || currentScreen !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (P.mode === 'zhplace') { if (e.key === ' ') { e.preventDefault(); const it = P.list[P.idx]; if (it) zhSay(it.id, 'call'); return; } if (e.key === 'Enter') { const nb = $('#goRound') || $('#zhPlaceMore') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); } return; } if (/^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('.zhplaceopts .zhc')[+e.key - 1]; if (b && !b.disabled) b.click(); } return; }
     if (P.mode === 'zh') { const zw = P.round <= 3 && P.order[P.round][P.idx] ? ZH_BY[cur().id] : null; if (e.key === ' ' && zw) { e.preventDefault(); zhSay(zw.id, P.round === 3 ? 'blank' : 'call'); return; } if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); return; } } zhKeydown(e); return; }
-    const w = P.round <= 3 && P.order[P.round][P.idx] ? BY_ID[cur().id] : null;
+    const w = P.round <= lastRound() && P.order[P.round][P.idx] ? BY_ID[cur().id] : null;
+    if (P.mode === 'labx') { if (e.key === ' ' && w) { e.preventDefault(); say(P.round === 2 ? w.s.replace('_', 'blank') : w.w); return; } if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); } return; } if (/^[1-4]$/.test(e.key)) { const o = document.querySelectorAll('.opt')[+e.key - 1]; if (o && !o.disabled) o.click(); } return; }
     if (e.key === ' ' && w) { e.preventDefault(); say(P.round === 3 ? w.s.replace('_', 'blank') : hearText(w)); return; }
     if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); return; } }
     if (P.round === 1 && /^[1-4]$/.test(e.key) && targets.length) { const t = targets.find(x => x.i === +e.key - 1); if (t) setPick(t.el, () => shoot(t)); }

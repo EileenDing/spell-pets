@@ -552,6 +552,14 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .labunits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .labunit { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; background: #ffd84d; color: #1d1426; border: 3px solid #0d1024; box-shadow: 0 4px 0 #0d1024; cursor: pointer; }
 .labunit b { font-size: 17px; } .labunit span { font-size: 14px; } .labunit em { font-style: normal; font-size: 12px; color: #a3182c; }
+.labpart.labx { border-top-style: solid; border-top-color: #ffd84d; }
+.labpart.labx .labunit { background: #9fe3ff; } .labpart.labx .labunit.alldone { background: #b8f0a8; }
+.labpart.labx .labunit.nextup { box-shadow: 0 4px 0 #0d1024, 0 0 0 3px #ffd84d; } .labunit em.nx { color: #1d4a8a; }
+.opts.defs { grid-template-columns: 1fr; }
+.opts.defs .btn.opt { font-size: 18px; font-weight: 600; line-height: 1.35; text-align: left; align-items: flex-start; padding: 12px 14px; gap: 10px; white-space: normal; }
+.opts.defs .btn.opt b { margin-top: 4px; flex: none; }
+.mqword { text-align: center; } .mqw { font-family: var(--font-word); font-weight: 700; font-size: 40px; margin: 6px 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .mqw { font-size: 30px; } .opts.defs .btn.opt { font-size: 16px; } }
 .labunit:disabled { background: #3a4170; color: #8c95c9; box-shadow: none; cursor: default; }
 .labunit:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #0d1024; }
 .labstudy { margin-top: 12px; } .labstudy summary { cursor: pointer; color: #ffd84d; font-weight: 700; }
@@ -8788,6 +8796,173 @@ const LAB_RAW = `
 12|segregate|segrigate,seggregate,segregait|v=to separate people or things into groups because of some difference=>Long ago, some laws {segregated} people by the colour of their skin, which was deeply unfair.|At the recycling centre, workers _ the glass from the plastic.::segregate,evoke,falter,prevail
 12|vernacular|vernaculer,vernackular,vernacullar|n=the everyday language used by ordinary people in a particular place, time, or group=>In the {vernacular} of my school, something really cool is "fire." ~ adj=using natural, everyday speech instead of formal language=>The author's {vernacular} writing style made the characters sound like real kids.|The characters in the cartoon talk in modern _, saying things like "no way!" and "that's awesome!"::vernacular,bigotry,connotation,precaution ~ Mia's story used _ language, so her characters sounded just like real kids.::vernacular,adverse,degraded,marginalized
 `;
+// Eddie's Brainpower Lab, Extra Challenge: the derived words listed under each headword in his class vocabulary book.
+// Format: unit|word(/other spelling)|headword it comes from|pos=meaning=>example with {word} ~ ...|fill-in sentence with _::answer,3 other options ~ ...
+// Meaning and use only (no spelling). Kept in the book's order.
+const LABX_RAW = `
+1|civilize/civilise|civilized|v=to develop manners, culture, or social rules in a group or society=>Taking turns and sharing helped {civilize} our once-wild lunch table.|Our class made a list of rules to help _ the wild game of tag at recess.::civilize,validate,oscillate,perceive
+1|civilization/civilisation|civilized|n=a society with its own government, culture, and way of living, such as cities, writing, and laws=>The ancient Egyptian {civilization} built huge pyramids along the Nile.|The ancient Maya built cities, made calendars, and created an amazing _ in Central America.::civilization,perception,insight,objectivity
+1|fraud|fraudulent|n=a dishonest trick meant to cheat someone=>The "free phone" message was a {fraud} to steal people's passwords. ~ n=a person who cheats or fools others=>The man selling "magic" growing socks turned out to be a {fraud}.|The email promising a million dollars for clicking a link was a _.::fraud,insight,perception,civilization ~ The "famous wizard" at the fair was a _ who just hid cards up his sleeve.::fraud,insight,objectivity,oscillation
+1|insight|insightful|n=a clear, deep understanding of a problem, idea, or situation=>Talking to Grandma gave Ana {insight} into what school was like sixty years ago.|Watching an ant farm for a week gave Kai real _ into how ants work together.::insight,fraud,oscillation,subjectivity
+1|objectivity|objective|n=the quality of judging fairly, using facts instead of personal feelings=>A good referee needs {objectivity}, even when her own little brother is playing.|The science fair judges tried to use _ and score every project by the same rules.::objectivity,subjectivity,fraud,oscillation
+1|oscillation|oscillate|n=a regular back-and-forth or side-to-side movement=>The steady {oscillation} of the pendulum made the old clock tick.|The _ of the metronome helped Mia keep a steady beat while she practised piano.::oscillation,perception,insight,objectivity
+1|perceptible|perceive|adj=able to be seen, heard, felt, or noticed=>There was a barely {perceptible} smile on Dad's face when he read my report card.|The change was so small it was hardly _: the plant had grown just one millimetre.::perceptible,reasonable,fraudulent,civilized
+1|perception|perceive|n=the ability to notice things through your senses=>Owls have amazing {perception} in the dark. ~ n=the way a person understands or sees something=>My {perception} of the new teacher changed after she laughed at my joke.|Cats have sharp _ and can hear the tiniest rustle in the grass.::perception,civilization,fraud,oscillation ~ Visiting the farm changed Leo's _ of where food comes from.::perception,fraud,oscillation,civilization
+1|reasonable|reason|adj=showing good sense; fair or sensible=>Asking for ten more minutes of reading time seemed {reasonable} to Mom.|It's _ to bring a jacket when the forecast says it will be cold.::reasonable,perceptible,fraudulent,subjective
+1|subjectivity|subjective|n=the quality of being influenced by your own feelings, experiences, or opinions=>Because of {subjectivity}, two people can watch the same movie and feel totally different about it.|Choosing the "best" ice cream flavour is all about _: everyone likes something different.::subjectivity,objectivity,oscillation,fraud
+1|validate|valid|v=to show or confirm that something is true, correct, or acceptable=>The photo {validated} Sam's story about seeing a moose on the road.|The experiment _ Mia's guess that plants grow toward the light.::validated,civilized,oscillated,perceived
+2|anomalous|anomaly|adj=different from what is normal or expected; unusual=>A green strawberry in a basket of red ones looked {anomalous}.|Snow in the middle of July would be very _ for Toronto.::anomalous,zoological,confined,pre-eminent
+2|confined|confine|adj=limited in space, movement, or freedom=>The puppy hated being {confined} to the kitchen while we were out.|With a broken leg, Grandpa was _ to his armchair for weeks.::confined,anomalous,zoological,pre-eminent
+2|confines|confine|n=the limits or edges of a space that someone or something is kept within=>The kids had to stay within the {confines} of the park.|For safety, campers had to stay inside the _ of the campground at night.::confines,eminence,sentience,portrayal
+2|confinement|confine|n=the state of being kept in a small or limited space=>After a week of {confinement} indoors with the flu, Leo raced outside.|After two rainy days of _ in the tent, the campers were desperate to go outside.::confinement,eminence,portrayal,sentience
+2|deprave|depraved|v=to make someone or something bad or wicked=>In the fairy tale, greed slowly {depraved} the once-kind king.|The story warns that too much power can _ even a kind leader.::deprave,portray,lambaste,harness
+2|depravity|depraved|n=wickedness; very bad behaviour=>The villain's {depravity} shocked everyone in the story.|In the movie, the pirate captain's _ showed when he stole from his own crew.::depravity,eminence,sentience,confines
+2|eminence|eminent|n=the state of being highly respected because of great achievement=>The scientist's {eminence} meant every university wanted her to speak.|Her _ as a doctor came from years of discovering new medicines.::eminence,depravity,confinement,sentience
+2|pre-eminent/preeminent|eminent|adj=more respected, important, or outstanding than all the others=>She was the {pre-eminent} chess player in the whole province.|Wayne Gretzky is often called the _ hockey player of all time.::pre-eminent,anomalous,confined,zoological
+2|pre-eminence/preeminence|eminent|n=the state of being better known or more important than all others in a field=>The bakery's {pre-eminence} in town came from its famous cinnamon buns.|The team's _ in the league was clear after five championships in a row.::pre-eminence,confinement,depravity,sentience
+2|exploitation|exploit|n=the act of using someone or something unfairly for your own benefit=>Laws now protect children from {exploitation} in factories.|Paying workers almost nothing for long, hard hours is a form of _.::exploitation,eminence,sentience,portrayal
+2|portrayal|portray|n=the way someone or something is shown or described in a book, film, or picture=>The movie's {portrayal} of dragons made them look friendly, not scary.|The actor's _ of a grumpy grandpa had everyone laughing.::portrayal,confinement,exploitation,depravity
+2|sentience|sentient|n=the ability to feel things and be aware=>Scientists study octopus {sentience} because octopuses seem to feel curiosity.|Many people believe that animals' _ means they deserve kind treatment.::sentience,eminence,confines,portrayal
+2|swindler|swindle|n=a person who cheats or tricks people out of money or valuable things=>The {swindler} sold fake concert tickets outside the stadium.|The _ promised to double people's money but ran off with it instead.::swindler,zoologist,eminence,portrayal
+2|zoologist|zoology|n=a scientist who studies animals=>The {zoologist} spent months watching gorillas in the rainforest.|A _ visited our class to teach us how bats find food in the dark.::zoologist,swindler,depravity,sentience
+2|zoological|zoology|adj=having to do with the study of animals=>The {zoological} museum had a full skeleton of a blue whale.|The city's _ gardens are home to pandas, tigers, and penguins.::zoological,anomalous,confined,pre-eminent
+3|denial|deny|n=refusing to accept or believe something that is true=>Even with chocolate on his face, my brother stayed in {denial} about eating the cake.|Max was in _ about losing his glasses, even though they weren't on his head.::denial,insolence,fabrication,liability
+3|duplicitous|dupe|adj=sneaky and dishonest; pretending one thing while doing another=>The {duplicitous} fox smiled at the hens while planning to eat them.|The _ player promised to share the points but secretly kept them all.::duplicitous,lapsed,prim,unfounded
+3|fabrication|fabricate|n=something made up to fool people, like a fake story=>His story about meeting a real dinosaur was a total {fabrication}. ~ n=something that was built, or the act of building it=>The {fabrication} of the tree fort took the whole summer.|The rumour that school would be closed for a month was a complete _.::fabrication,renunciation,reformer,liability
+3|insolence|insolent|n=rude and disrespectful behaviour or talk=>The knight was punished for his {insolence} toward the queen.|Rolling your eyes at the coach is a sign of _.::insolence,reformation,renunciation,liability
+3|lapsed|lapse|adj=no longer active or valid, because time ran out=>Dad's driver's licence had {lapsed}, so he had to renew it.|Mom couldn't watch the show because her streaming subscription had _.::lapsed,denied,reformed,fabricated
+3|liability|liable|n=something or someone that causes problems or puts you at a disadvantage=>A goalie who can't catch is a {liability} for the team. ~ n=legal or moral responsibility for something=>The company accepted {liability} for the broken bike and paid to fix it.|Wearing flip-flops on a mountain hike is a real _.::liability,reformer,renunciation,insolence ~ The store took _ for the leak and paid for our ruined carpet.::liability,insolence,renunciation,fabrication
+3|reformer|reform|n=a person who works to make things better or fairer=>The young {reformer} convinced the city to build safer bike lanes.|Nellie McClung was a _ who fought for women's right to vote in Canada.::reformer,fabrication,liability,denial
+3|reformation|reform|n=the act or process of making big changes to improve something=>The {reformation} of the old park added a splash pad and new swings.|The school's lunch _ replaced chips with fresh fruit and veggies.::reformation,insolence,denial,renunciation
+3|renunciation|renounce|n=the act of giving up or rejecting something=>His {renunciation} of video games lasted exactly one day.|Jen's _ of candy for a whole month surprised all her friends.::renunciation,reformation,liability,insolence
+4|abashed|abash|adj=embarrassed or ashamed=>Leo looked {abashed} when he accidentally called his teacher "Mom."|Zara felt _ when she tripped walking up to get her award.::abashed,conventional,elusive,informal
+4|alienating|alienate|adj=making someone feel left out or unwelcome=>Using lots of inside jokes can be {alienating} for the new kid.|Only talking about a show nobody else has seen can be _ for your friends.::alienating,conventional,elusive,insecure
+4|alienation|alienate|n=the feeling of being left out, separated, or not belonging=>After moving schools, Sam felt a sense of {alienation} until he joined the chess club.|Eating lunch alone every day gave Ben a feeling of _.::alienation,conformity,formality,whimsy
+4|conformity|conform|n=following rules or customs; fitting in with what everyone else does=>The school's dress code meant total {conformity}: everyone wore navy blue.|In a world of _, Ava loved wearing her rainbow socks to stand out.::conformity,alienation,elusiveness,insecurity
+4|conventional|convention|adj=ordinary and usual; following the normal way of doing things=>Instead of a {conventional} cake, Mia had a tower of doughnuts for her birthday.|Dad likes _ pizza toppings, but I love pineapple and pickles.::conventional,elusive,abashed,insecure
+4|elusive|elude|adj=hard to find, catch, or understand=>The {elusive} cat hid every time we tried to take her to the vet.|The top score in this video game is so _ that nobody in my class has reached it.::elusive,conventional,abashed,informal
+4|elusiveness|elude|n=the quality of being hard to catch, find, or understand=>The {elusiveness} of the snow leopard makes photos of it rare and special.|The _ of the rare butterfly made the photographers wait for days.::elusiveness,conformity,formality,security
+4|formality|formal|n=something done because it is the polite or official rule, often just for show=>Signing the permission slip was just a {formality}; everyone was going on the trip.|Shaking hands after the game is a _ that both teams follow.::formality,alienation,whimsy,insecurity
+4|informal|formal|adj=casual and relaxed; not following strict rules=>Our class had an {informal} picnic on the grass instead of a big assembly.|Friday is _ day, so we can wear hoodies to school.::informal,abashed,elusive,insecure
+4|informality|formal|n=a relaxed, casual feeling or way of doing things=>The {informality} of the barbecue meant kids ran around barefoot.|The _ of the camp meant counsellors went by nicknames instead of "Mr." and "Ms."::informality,conformity,security,alienation
+4|security|secure|n=the state of being safe and protected=>The bank has guards and cameras for {security}.|For _, the museum keeps its diamonds behind thick glass.::security,whimsy,informality,alienation
+4|insecure|secure|adj=not confident or sure of yourself; also not safe or steady=>Jake felt {insecure} about his singing, so he only hummed quietly.|The wobbly ladder felt _, so Mom held it steady.::insecure,conventional,informal,elusive
+4|insecurity|secure|n=a feeling of not being confident, safe, or sure=>Her {insecurity} about her drawing faded when the class cheered for it.|Lily's _ about her new glasses disappeared when her friends said they looked cool.::insecurity,security,formality,whimsy
+4|whimsy|whimsical|n=playful, fanciful, or imaginative ideas or behaviour=>The treehouse was full of {whimsy}, with a slide, a bell, and a secret door.|The book's pictures were full of _: flying teapots and dancing socks.::whimsy,alienation,security,conformity
+5|classism|class|n=unfair treatment of people because of how rich or poor they are=>The book showed how {classism} kept poor children out of good schools long ago.|Teasing someone for wearing hand-me-down clothes is a kind of _.::classism,infinity,finiteness,earnestness
+5|classist|class|adj=treating people unfairly because of how rich or poor they are=>It's {classist} to think someone is less smart because their family has less money.|The _ club only let in people who lived in the fanciest houses.::classist,infinite,justifiable,subtextual
+5|disillusionment|disillusion|n=the disappointment of finding out something isn't as good as you believed=>Finding out the "magic" show used hidden strings filled Jay with {disillusionment}.|To Leo's _, the "giant" hotel pool was barely bigger than a bathtub.::disillusionment,earnestness,infinity,pompousness
+5|disparaging|disparage|adj=unkind and disrespectful; making something seem unimportant or bad=>Ignore {disparaging} comments and keep practising your art.|The older kids made _ remarks about our tiny sandcastle, but we loved it.::disparaging,infinite,justifiable,entitled
+5|disparagement|disparage|n=words or actions that make someone or something seem less important or valuable=>The coach would not allow any {disparagement} of teammates on the bench.|Despite the critic's _, the movie became a huge hit.::disparagement,infinity,earnestness,finiteness
+5|earnestness|earnest|n=the quality of being serious, sincere, and determined=>The {earnestness} of his apology made it easy to forgive him.|Mia's _ in practising her lines every night showed how much she wanted the lead role.::earnestness,disparagement,classism,finiteness
+5|entitled|entitle|adj=having the right to something=>Every student is {entitled} to a turn on the computer. ~ adj=thinking you deserve special treatment, even when you don't=>The {entitled} customer demanded free dessert just for showing up.|Since she won the raffle, Ella is _ to a free book.::entitled,disparaging,classist,subtextual ~ The _ boy expected everyone else to carry his backpack for him.::entitled,infinite,justifiable,subtextual
+5|entitlement|entitle|n=the fact of having a right to something=>Coming first gave Omar {entitlement} to the trophy. ~ n=a feeling that you deserve special treatment, even when you don't=>His sense of {entitlement} made him try to cut in line every time.|Kai's sense of _ made him think he should always go first.::entitlement,earnestness,infinity,finiteness
+5|finiteness|finite|n=the quality of having limits or an end=>The {finiteness} of summer vacation makes every beach day feel special.|The _ of the planet's fresh water means we shouldn't waste it.::finiteness,infinity,disillusionment,classism
+5|infinite|finite|adj=without any end or limit; extremely great=>Grandma seems to have {infinite} patience when she teaches me to knit.|The universe seems _, stretching on forever in every direction.::infinite,classist,disparaging,justifiable
+5|infinity|finite|n=a state of being endless; something that goes on forever=>Counting to {infinity} is impossible, because numbers never end.|Two mirrors facing each other make reflections that seem to stretch into _.::infinity,finiteness,classism,pompousness
+5|implicitness|implicit|n=the quality of being hinted at instead of said directly=>The {implicitness} of the poem made us read it three times to understand it.|Because of the _ of Mom's hint, it took me a while to realize she wanted me to clean up.::implicitness,earnestness,infinity,classism
+5|justifiable|justify|adj=reasonable and acceptable, for a good reason=>Being nervous before a big test is completely {justifiable}.|Sam's anger was _: someone had stepped on his science project.::justifiable,infinite,classist,subtextual
+5|justification|justify|n=a good reason or explanation that shows something is right=>Her {justification} for staying up late was that she was finishing a library book.|"I was hungry" is not a good _ for eating your sister's lunch.::justification,infinity,classism,disillusionment
+5|pompousness|pompous|n=acting as if you are more important or smarter than everyone else=>The king's {pompousness} made him walk around with his nose in the air.|After winning one game, Leo's _ made him tell everyone he was a chess genius.::pompousness,earnestness,finiteness,implicitness
+5|subtextual|subtext|adj=hidden beneath the words that are said; suggested, not stated=>The {subtextual} message of the story is that being kind matters more than winning.|The song sounds happy, but its _ message is about missing home.::subtextual,infinite,classist,entitled
+6|contrition|contrite|n=a feeling of being truly sorry for something wrong you did=>Full of {contrition}, Jay helped his sister rebuild the tower he had knocked over.|The puppy's droopy ears seemed to show _ after it chewed my shoe.::contrition,treachery,irreverence,seclusion
+6|foreshadowing|foreshadow|n=hints or clues in a story about what will happen later=>The dark clouds in chapter one were {foreshadowing} of the storm to come.|The creaky door at the start of the movie was _ that something spooky would happen.::foreshadowing,seclusion,reverence,meekness
+6|meekness|meek|n=the quality of being quiet, gentle, and not standing up for yourself=>His {meekness} meant he never complained when others took his seat.|Because of her _, Tia let everyone else choose the game every single time.::meekness,treachery,irreverence,foreshadowing
+6|reverent|revere|adj=showing deep respect=>The crowd stood in {reverent} silence on Remembrance Day.|Visitors spoke in _ whispers inside the ancient temple.::reverent,irreverent,spectral,secluded
+6|reverence|revere|n=a feeling of deep respect and admiration=>Maya speaks about her grandpa with great {reverence}.|The students bowed with _ to their martial arts teacher.::reverence,irreverence,treachery,seclusion
+6|irreverent|revere|adj=showing a playful or bold lack of respect for serious things=>The {irreverent} cartoon made fun of every superhero.|My _ uncle wore a clown nose to the fancy dinner.::irreverent,reverent,spectral,secluded
+6|irreverence|revere|n=a lack of respect or seriousness=>The class clown's {irreverence} made even the principal laugh.|Drawing a moustache on the class photo showed Ben's _.::irreverence,reverence,meekness,contrition
+6|secluded|seclude|adj=hidden away and private, far from other people=>We found a {secluded} beach where no one else was swimming.|The cabin was so _ that we didn't see another person all week.::secluded,spectral,reverent,irreverent
+6|seclusion|seclude|n=the state of being alone and away from others=>The author wrote her book in the {seclusion} of a cottage in the woods.|After a busy party, Dad enjoyed the quiet _ of his garden.::seclusion,treachery,contrition,foreshadowing
+6|spectral|spectre|adj=looking like a ghost; pale and spooky=>A {spectral} mist rose from the lake at midnight.|In the dark hallway, the white curtain looked almost _.::spectral,reverent,secluded,irreverent
+6|treachery|treacherous|n=the act of betraying someone's trust=>The knight's {treachery} let the enemy into the castle.|Telling the other team our secret play was an act of _.::treachery,reverence,meekness,seclusion
+7|atonement|atone|n=making up for something wrong you did=>As {atonement} for breaking the vase, Leo did extra chores for a month.|As _ for teasing his brother, Max gave him his dessert all week.::atonement,disclaimer,futility,pulsation
+7|disclaimer|disclaim|n=a statement saying you are not responsible for something, or limiting what you promise=>The video started with a {disclaimer}: "Do not try this at home!"|The game box had a _ saying, "Not suitable for children under three."::disclaimer,atonement,reverberation,impression
+7|futility|futile|n=the uselessness of trying something that can't work=>After an hour, we saw the {futility} of searching for the tiny earring in the sand.|The _ of trying to stay dry became clear when the umbrella flipped inside out.::futility,atonement,impressionability,pulsation
+7|grimacing|grimace|adj=twisting your face because of pain, dislike, or disgust=>The {grimacing} goalie held his ankle after the hard fall.|The _ kids held their noses as they walked past the garbage truck.::grimacing,poised,trepidatious,futile
+7|impressionability|impressionable|n=the quality of being easily influenced by others=>Because of his {impressionability}, my little brother copies every move his favourite YouTuber makes.|Toy ads take advantage of young kids' _.::impressionability,futility,atonement,reverberation
+7|impression|impressionable|n=a feeling or idea you get about someone or something=>My first {impression} of the new teacher was that she was strict, but she's actually fun. ~ n=a mark or shape pressed into a surface=>The dog left a muddy paw {impression} on the clean floor. ~ n=a strong effect that something has on people=>The fireworks show made a big {impression} on the little kids.|Ava's big smile gave the _ that she had good news.::impression,disclaimer,futility,atonement ~ The fossil showed the _ of a leaf pressed into the rock millions of years ago.::impression,pulsation,disclaimer,atonement
+7|poised|poise|adj=calm, confident, and ready for action=>The {poised} pianist didn't flinch when her music fell off the stand.|The cat crouched low, _ to pounce on the toy mouse.::poised,grimacing,trepidatious,futile
+7|pulsate|pulse|v=to beat or throb in a strong, steady rhythm=>The disco lights {pulsated} to the beat of the music.|The bass from the speakers made the whole floor _.::pulsate,grimace,atone,disclaim
+7|pulsation|pulse|n=a rhythmic beating or throbbing; a single beat=>Lying in bed, I could feel the {pulsation} of my heartbeat in my ear.|The doctor felt the steady _ in my wrist and said my heart was healthy.::pulsation,disclaimer,futility,atonement
+7|reverberation|reverberate|n=an echo, or an effect that keeps going=>The {reverberation} of the drum filled the whole gym.|We shouted in the cave and laughed at the _ that came back to us.::reverberation,atonement,disclaimer,impressionability
+7|trepidatious|trepidation|adj=nervous or a little afraid about what might happen=>Ben felt {trepidatious} as he stepped onto the high diving board.|The _ kitten peeked out from under the couch at the new puppy.::trepidatious,futile,macabre,steep
+8|allusive|allude|adj=full of hints or indirect references to other things=>The poem was so {allusive} that we needed the teacher to explain the hidden references.|The _ cartoon was full of hidden jokes about famous fairy tales.::allusive,remorseful,inextricable,covetous
+8|allusion|allude|n=an indirect mention of something well known, like a story or a famous person=>Calling the huge dog "Clifford" was an {allusion} to the big red dog in the books.|When Mia called her clever little brother "Sherlock," it was an _ to the famous detective.::allusion,amendment,vindication,relinquishment
+8|amends|amend|n=actions or words that show you are sorry and try to fix a wrong (usually "make amends")=>Jay made {amends} by buying his sister a new pen after he broke hers.|After yelling at his friend, Leo made _ by inviting him over for pizza.::amends,devotion,prudence,vindication
+8|amendment|amend|n=a change made to a rule, law, plan, or piece of writing=>The class voted for an {amendment} to the rules that gave everyone two turns.|The student council made an _ to the dress code to allow hats on Fridays.::amendment,allusion,extrication,relinquishment
+8|coveted|covet|adj=wanted very much by many people=>The {coveted} front-row seats sold out in minutes.|The golden ticket was the most _ prize at the fair.::coveted,remorseful,allusive,melancholic
+8|covetous|covet|adj=wanting something that belongs to someone else=>Sam gave a {covetous} look at his cousin's new bike.|The _ dragon wanted all the gold in the kingdom for itself.::covetous,devoted,remorseful,allusive
+8|covetousness|covet|n=a strong, greedy wish to have what others have=>In the story, the goblin's {covetousness} made him steal the queen's crown.|Her _ grew every time her friend showed off a new toy.::covetousness,devotion,prudence,vindication
+8|devoted|devote|adj=loyal and loving; giving lots of care to someone or something=>The {devoted} dog waited by the door every day for its owner.|Grandpa is a _ gardener who checks on his tomatoes every morning.::devoted,covetous,remorseful,inextricable
+8|devotion|devote|n=deep love, loyalty, or dedication=>Her {devotion} to her hamster meant she cleaned its cage every day.|The coach's _ to the team kept her at practice even on snowy days.::devotion,allusion,extrication,covetousness
+8|inextricable|extricate|adj=impossible to separate or untangle=>The two best friends were {inextricable}; you never saw one without the other.|The kite string was in an _ knot, so we had to cut it.::inextricable,coveted,devoted,allusive
+8|extrication|extricate|n=the act of freeing someone or something from a tight or difficult spot=>The {extrication} of the car from the deep snow took three shovels and a tow truck.|The firefighters' careful _ of the kitten from the drainpipe took an hour.::extrication,amendment,allusion,prudence
+8|melancholic|melancholy|adj=sad and thoughtful=>The {melancholic} song made Mom think of her old friends.|Rainy Sundays always put Leo in a _ mood.::melancholic,covetous,coveted,inextricable
+8|prudence|prudent|n=good judgment and care that help you avoid problems later=>Saving half your allowance shows {prudence}.|With great _, the hikers turned back when they saw storm clouds.::prudence,covetousness,allusion,amends
+8|relinquishment|relinquish|n=the act of giving up something, like power, control, or a possession=>The captain's {relinquishment} of the armband surprised the whole team.|The queen's _ of her crown let her daughter become the ruler.::relinquishment,vindication,devotion,allusion
+8|remorseful|remorse|adj=feeling sorry and guilty for something wrong you did=>The {remorseful} boy gave back the candy he had taken.|Feeling _, Ava apologized for laughing at her friend's mistake.::remorseful,covetous,coveted,allusive
+8|vindication|vindicate|n=being proven right, or cleared of blame=>When the real culprit confessed, Sam felt a wave of {vindication}.|Crumbs on the dog's nose were _ for the little brother who had been blamed for the missing cookies.::vindication,amendment,relinquishment,devotion
+9|assertive|assert|adj=speaking up for yourself in a firm and confident way=>Being {assertive}, Lily calmly told the boy to stop cutting in line.|To stop her friends from always choosing the game, Mia had to be more _.::assertive,hubristic,mournful,resigned
+9|assertion|assert|n=a confident statement that something is true=>Max's {assertion} that he could eat ten tacos turned out to be wrong.|Sam's bold _ that cats are smarter than dogs started a big debate in class.::assertion,vigilance,triviality,indignation
+9|contrarian|contrary|n=a person who usually disagrees with what most people think=>The class {contrarian} argued that winter is better than summer.|Just to be a _, my cousin always cheers for the team everyone else is against.::contrarian,assertion,triviality,vigilance
+9|cultivation|cultivate|n=the process of developing a skill, interest, or good quality over time=>Reading every night helps with the {cultivation} of a big vocabulary. ~ n=the work of preparing land and growing crops=>The {cultivation} of rice needs lots of water.|Piano lessons helped with the _ of Ella's patience.::cultivation,indignation,triviality,assertion ~ The _ of corn and beans fed the village all winter.::cultivation,indignation,assertion,triviality
+9|hubristic|hubris|adj=so proud and full of yourself that you make bad choices=>The {hubristic} hare took a nap in the middle of the race.|The _ player skipped practice, sure he was too good to lose.::hubristic,mournful,vigilant,sentimental
+9|indignation|indignant|n=anger at something that seems unfair or wrong=>Fans shouted with {indignation} when the referee made a bad call.|To Leo's _, he was blamed for a mess his sister made.::indignation,rejoicing,vigilance,sentimentality
+9|mournful|mourn|adj=very sad, especially about something lost=>The dog let out a {mournful} howl when its owner drove away.|The _ music made the movie's ending even sadder.::mournful,assertive,hubristic,vigilant
+9|mourning|mourn|n=showing sadness or respect after someone dies or something is lost=>Flags were lowered as a sign of {mourning}. ~ n=a period of time when people grieve a loss=>The town's {mourning} lasted a week after the old lighthouse keeper passed away.|After the beloved old oak tree was cut down, the whole street felt a kind of _.::mourning,rejoicing,vigilance,assertion
+9|rejoicing|rejoice|n=celebrating and showing great happiness=>There was much {rejoicing} when the lost puppy came home.|The last day of school ended with cheers and _.::rejoicing,mourning,indignation,triviality
+9|resigned|resign|adj=accepting something disappointing without complaining=>With a {resigned} sigh, Max turned off the game and went to bed.|When the rain didn't stop, the campers became _ to playing cards in the tent.::resigned,assertive,hubristic,vigilant
+9|resignation|resign|n=officially giving up a job or position=>The coach announced her {resignation} after ten years with the team. ~ n=calm acceptance of something that can't be changed=>With quiet {resignation}, Ella accepted that the field trip was cancelled.|The class president's _ meant the class needed a new leader.::resignation,assertion,cultivation,vigilance ~ With a shrug of _, the kids accepted that recess would be indoors again.::resignation,assertion,cultivation,contrarian
+9|sentiment|sentimental|n=a feeling or emotion about something=>"Thank you for everything" was a {sentiment} shared by the whole class. ~ n=an opinion based more on feelings than on facts=>The general {sentiment} in our class is that homework should be banned.|The card said "We'll miss you," a _ everyone on the team felt.::sentiment,triviality,contrarian,vigilance ~ The _ among the players was that the new uniforms looked awesome.::sentiment,vigilance,triviality,hubris
+9|sentimentality|sentimental|n=showing a lot of soft emotion, sometimes more than seems natural=>The movie's {sentimentality} made some people cry and others roll their eyes.|Grandma's _ means she keeps every drawing we have ever made for her.::sentimentality,vigilance,indignation,assertion
+9|trivialize/trivialise|trivial|v=to treat something important as if it doesn't matter=>Don't {trivialize} your friend's worries by saying, "That's nothing."|Saying "It's just a game" can _ how hard the team practised.::trivialize,assert,mourn,rejoice
+9|triviality|trivial|n=something small and unimportant=>They argued over a {triviality}: who got the blue cup.|The fight about the last cookie was a _ compared to losing the big game.::triviality,vigilance,assertion,indignation
+9|vigilance|vigilant|n=careful watchfulness for danger or problems=>Thanks to the lifeguard's {vigilance}, everyone swam safely.|Crossing a busy street takes _: look both ways every time.::vigilance,triviality,sentimentality,rejoicing
+10|adeptness|adept|n=great skill at doing something=>Mia's {adeptness} with a soccer ball amazed the coaches.|His _ at building with Lego made his castle the best in the contest.::adeptness,malice,deficiency,superficiality
+10|audacity|audacious|n=boldness to do something daring, or the nerve to do something rude=>The squirrel had the {audacity} to steal a chip right out of my hand!|The tiny dog had the _ to bark at the huge bear statue.::audacity,deficiency,superficiality,deficit
+10|condescending|condescend|adj=acting as if you are better or smarter than others=>"Let me explain it slowly for you," he said in a {condescending} voice.|The _ older kid explained the rules to us as if we were babies.::condescending,indefinite,deficient,virtuous
+10|condescension|condescend|n=a way of acting that shows you think you are better than others=>The tour guide spoke with {condescension}, as if we knew nothing at all.|"Oh, you've never heard of that? How cute," she said with _.::condescension,adeptness,deficiency,rejoinder
+10|deficiency|deficient|n=a lack or shortage of something that is needed=>A {deficiency} of sunlight made the plant pale and weak.|The doctor said Leo's tiredness came from an iron _.::deficiency,audacity,malice,superficiality
+10|deficit|deficient|n=the amount by which something is less than what is needed; a shortfall=>Our bake sale ended with a {deficit} of $20 after we paid for the supplies.|After falling behind early, the team had to make up a five-point _.::deficit,malice,virtue,rejoinder
+10|indefinite|definite|adj=not clear or fixed; without a set end=>The pool is closed for an {indefinite} time, so nobody knows when it will reopen.|Because of the storm, our trip is on hold for an _ amount of time.::indefinite,condescending,malicious,adept
+10|malice|malicious|n=the wish to hurt or upset someone=>There was no {malice} in her joke; she was just being silly.|The villain's eyes were full of _ as he plotted against the hero.::malice,adeptness,deficit,virtue
+10|rejoinder|rejoin|n=a quick or clever reply, especially to a comment or criticism=>When Sam said "Nice hair," Ava's {rejoinder} was, "Thanks, I grew it myself!"|Leo had a funny _ ready for every joke his brother made.::rejoinder,deficit,malice,deficiency
+10|superficiality|superficial|n=a lack of deep feeling, thought, or sincerity; shallowness=>The {superficiality} of his "sorry" made it clear he didn't mean it.|The _ of the show bothered Mia: lots of explosions but no real story.::superficiality,adeptness,audacity,virtue
+10|virtue|virtuous|n=a good quality in a person, like patience, honesty, or kindness=>Honesty is a {virtue} that makes people trust you. ~ n=goodness; the habit of doing what is right=>The hero's {virtue} was tested when he found a bag of money.|Grandma always says, "Patience is a _."::virtue,malice,deficit,rejoinder
+11|apprehend|apprehensive|v=to understand something=>It took Ben a minute to {apprehend} the trick in the riddle. ~ v=to catch or arrest someone suspected of a crime=>Police {apprehended} the thief at the train station.|The security guard _ the shoplifter at the door.::apprehended,rectified,inhibited,attributed
+11|apprehension|apprehensive|n=worry or fear about what might happen=>Ava felt {apprehension} before her first piano recital. ~ n=understanding of an idea=>Leo's quick {apprehension} of fractions surprised his teacher. ~ n=the arrest of someone suspected of a crime=>The news reported the {apprehension} of the bike thief.|Mia waited with _ for her test results.::apprehension,attribution,prescription,rectification
+11|attribution|attribute|n=saying who made something or what caused it; giving credit=>The {attribution} under the photo named the photographer.|The poster had an _ at the bottom: "Drawing by Sophie, Grade 5."::attribution,inhibition,apprehension,ineptness
+11|discrepant|discrepancy|adj=not agreeing or matching=>The two witnesses gave {discrepant} stories about who broke the window.|The twins gave _ answers about the cake: one blamed Max, and one blamed the dog.::discrepant,precautionary,rectifiable,inhibitory
+11|extrapolation|extrapolate|n=a guess about the future or unknown facts, based on what you already know=>Judging by how fast he was growing, Leo's {extrapolation} was that the puppy would be huge.|From three sunny days in a row, Mia's _ was that the weekend would be sunny too.::extrapolation,prescription,inhibition,attribution
+11|implication|implicate|n=what the clues suggest, especially that someone was involved in something wrong=>The {implication} of the crumbs on his shirt was that Max ate the last muffin.|The _ of the empty food bowl and the happy dog was clear: someone ate the cat's dinner.::implication,prescription,ineptness,rectification
+11|ineptness|inept|n=being clumsy or not skilled at something=>Dad's {ineptness} at dancing made us all laugh.|My _ at drawing hands means my characters always keep their hands in their pockets.::ineptness,innocuousness,apprehension,attribution
+11|inhibitory|inhibit|adj=slowing down, holding back, or stopping something=>Cold weather has an {inhibitory} effect on how fast plants grow.|Fear can have an _ effect, stopping you from trying new things.::inhibitory,discrepant,rectifiable,precautionary
+11|inhibition|inhibit|n=a feeling that holds you back from doing or saying something=>On the dance floor, Grandpa lost all his {inhibitions} and did the robot.|Shyness was an _ that kept Jay from raising his hand.::inhibition,attribution,prescription,extrapolation
+11|innocuousness|innocuous|n=the quality of being harmless=>The {innocuousness} of the garter snake made it safe to watch up close.|Because of the _ of the spider, Dad let it walk across his hand.::innocuousness,ineptness,apprehension,implication
+11|precautionary|precaution|adj=done ahead of time to prevent danger or problems=>As a {precautionary} step, we packed extra batteries for the flashlight.|The school held a _ fire drill to make sure everyone knew the way out.::precautionary,discrepant,inhibitory,rectifiable
+11|prescription|prescribe|n=an order from a doctor for a medicine or treatment=>The doctor wrote a {prescription} for ear drops.|Mom took the _ to the pharmacy to get my allergy medicine.::prescription,attribution,inhibition,extrapolation
+11|rectifiable|rectify|adj=able to be fixed or corrected=>Don't worry, the mistake is {rectifiable}: just erase it and try again.|A spelling mistake in a draft is easily _.::rectifiable,discrepant,inhibitory,precautionary
+11|rectification|rectify|n=the act of fixing a mistake or problem=>The {rectification} of the typo took the teacher just one second.|After the _ of the wrong score, our team was declared the winner.::rectification,inhibition,ineptness,extrapolation
+12|admonition|admonish|n=a warning or piece of advice meant to correct or guide someone=>Mom's {admonition} to wear sunscreen saved me from a bad sunburn.|The lifeguard's _ to walk, not run, kept everyone safe by the pool.::admonition,adversity,evocation,prevalence
+12|adversity|adverse|n=serious difficulty or hard times that test your strength=>The team showed courage in the face of {adversity} after losing their best player.|Even in _, the explorers kept going through the snowstorm.::adversity,admonition,empowerment,prevalence
+12|bigoted|bigotry|adj=unfairly hating or judging people who are different=>The hero refused to listen to the {bigoted} villain's mean words.|It's _ to think someone is less smart because of where their family comes from.::bigoted,evocative,prevalent,empowering
+12|bigot|bigotry|n=a person who unfairly hates or judges people who are different=>In the story, the {bigot} realized he was wrong after a stranger saved his life.|Only a _ would refuse to sit with someone because of the colour of their skin.::bigot,margin,adversity,admonition
+12|degrading|degrade|adj=making someone feel ashamed or less worthy=>Being laughed at in front of the class felt {degrading}.|The bully's _ comments made the new student feel small.::degrading,empowering,evocative,prevailing
+12|degradation|degrade|n=the process of becoming worse in quality, value, or condition=>Pollution causes the {degradation} of rivers and lakes.|Years of rain and sun led to the slow _ of the old wooden bridge.::degradation,empowerment,admonition,evocation
+12|empowering|empower|adj=making someone feel strong, confident, and able to do things=>Learning to swim was an {empowering} experience for Ella.|Leading the class presentation was _ for shy Sam.::empowering,degrading,bigoted,segregated
+12|empowerment|empower|n=the process of becoming stronger and more confident, or of giving someone power=>Planning her own birthday party gave Mia a sense of {empowerment}.|Running his own lemonade stand gave Leo a feeling of _.::empowerment,degradation,adversity,segregation
+12|evocative|evoke|adj=bringing strong feelings, memories, or pictures to mind=>The smell of pine trees is {evocative} of our camping trips.|The painting's _ colours reminded Grandma of sunsets at the lake.::evocative,degrading,bigoted,segregated
+12|evocation|evoke|n=the act of bringing a feeling, memory, or picture to mind=>The song was an {evocation} of summer days at the beach.|The museum's sounds of birds and rain were an _ of a real rainforest.::evocation,adversity,segregation,admonition
+12|faltering|falter|adj=weak, shaky, or unsure, as if about to stop=>In a {faltering} voice, Ben read his poem aloud.|The candle's _ flame flickered in the breeze.::faltering,prevalent,evocative,bigoted
+12|margin|marginalize|n=the outer edge of an area, or the edge of a group or society=>Wildflowers grew along the {margin} of the field. ~ n=the blank space along the edges of a page=>The teacher wrote "Great job!" in the {margin} of my story. ~ n=the amount by which something is won or lost=>Our team won by a {margin} of one point.|Write your name in the left _ of the page.::margin,prevalence,adversity,admonition ~ The race was so close that the winner won by a _ of one second.::margin,degradation,evocation,segregation
+12|marginalization/marginalisation|marginalize|n=pushing a person or group to the edge so they are treated as unimportant=>The museum exhibit showed the {marginalization} of people who were not allowed to vote.|Always leaving one kid out of the game is a form of _.::marginalization,empowerment,evocation,prevalence
+12|prevalence|prevail|n=how common or widespread something is=>The {prevalence} of tablets means many kids learn to swipe before they can read.|The _ of colds in winter means lots of kids stay home sick.::prevalence,admonition,evocation,bigot
+12|prevalent|prevail|adj=common or widespread=>Mosquitoes are {prevalent} near the lake in summer.|Plastic waste is sadly _ on many beaches.::prevalent,faltering,degrading,empowering
+12|prevailing|prevail|adj=most common or strongest at a certain time, especially an opinion or attitude=>The {prevailing} opinion in our class was that the field trip should be to the zoo.|The _ winds on the coast blow from the west, so the trees all lean east.::prevailing,degrading,bigoted,faltering
+12|segregated|segregate|adj=kept apart or separated from others because of some difference=>At the shelter, the cats and dogs are kept in {segregated} rooms.|Long ago, some schools were _, keeping children apart because of their skin colour.::segregated,empowering,evocative,prevalent
+12|segregation|segregate|n=keeping groups of people apart so they can't mix or be treated equally=>Many brave people worked to end racial {segregation} in schools.|Viola Desmond stood up against _ when she refused to leave the "whites only" section of a Nova Scotia theatre in 1946.::segregation,empowerment,evocation,admonition
+`;
 // ================= detailed pixel art (pets, food, shelters) =================
 const INKC = '#1e1428';
 const hex2k = h => parseInt(h.slice(1), 16);
@@ -11615,11 +11790,12 @@ function startSession() {
   roundIntro();
 }
 function cur() { return P.order[P.round][P.idx]; }
+const lastRound = () => P && P.mode === 'labx' ? 2 : 3;
 function renderPlayTop() {
-  $('#roundLabel').textContent = P.mode === 'place' ? `Level test \u00b7 part ${P.gi + 1} of 3` : P.round <= 3 ? (P.mode === 'zh' ? ZH_ROUND : ROUND_INFO)[P.round].name : 'Results';
+  $('#roundLabel').textContent = P.mode === 'place' ? `Level test \u00b7 part ${P.gi + 1} of 3` : P.round <= lastRound() ? (P.mode === 'labx' ? LABX_ROUND : P.mode === 'zh' ? ZH_ROUND : ROUND_INFO)[P.round].name : 'Results';
   $('#roundLabel').classList.toggle('zh', P.mode === 'zh');
   setQuitLabel();
-  const list = P.mode === 'place' ? P.list : P.round <= 3 ? P.order[P.round] : [];
+  const list = P.mode === 'place' ? P.list : P.round <= lastRound() ? P.order[P.round] : [];
   $('#pips').innerHTML = list.map((it, i) => { const r = P.res[it.id][(P.mode === 'place' ? it.type : P.round) - 1]; return `<i class="${r === true ? 'ok' : r === false ? 'no' : ''} ${i === P.idx ? 'now' : ''}"></i>`; }).join('');
   $('#quitBar').hidden = true;
 }
@@ -11633,6 +11809,7 @@ function roundIntro() {
       <button class="btn big go" id="goRound"><span class="zh">\u5f00\u59cb\uff01</span></button></div>`;
     $('#goRound').addEventListener('click', () => { P.idx = 0; showQuestion(); }); $('#goRound').focus(); return;
   }
+  if (P.mode === 'labx') return labxIntro(n, reviews);
   $('#stage').innerHTML = `<div class="panel intro">
     <p class="eyebrow">${P.mode === 'lab' ? `Brainpower Lab \u00b7 Unit ${P.unit} \u00b7 ` : P.mode === 'chal' ? `English Challenge \u00b7 ${CH_PARTS[P.part].name} \u00b7 ` : ''}Round ${n} of 3</p>
     <h2 class="rt">${['', 'Shoot it', 'Spell it', 'Use it'][n]}</h2>
@@ -11645,13 +11822,14 @@ function roundIntro() {
 function showQuestion() {
   if (P.mode === 'place') P.round = P.list[P.idx].type;
   P.busy = false; PICK = null; renderPlayTop();
+  if (P.mode === 'labx') { if (P.round === 1) qMeaning(); else qSentence(); return; }
   if (P.round === 1) qShoot(); else if (P.mode === 'zh') { if (P.round === 2) zhSpell(); else zhSentence(); } else if (P.round === 2) qSpell(); else qSentence();
 }
 function next() {
   if (!P || currentScreen !== 'play') return;   // a delayed 'next' after the player already left
   if (P.mode === 'place') { P.idx++; return P.idx >= P.list.length ? placeGroupDone() : showQuestion(); }
   P.idx++;
-  if (P.idx >= P.order[P.round].length) { P.round++; if (P.round > 3) return P.mode === 'zh' ? finishZh() : finishSession(); roundIntro(); }
+  if (P.idx >= P.order[P.round].length) { P.round++; if (P.round > lastRound()) return P.mode === 'zh' ? finishZh() : finishSession(); roundIntro(); }
   else showQuestion();
 }
 function mark(ok) {
@@ -11662,6 +11840,7 @@ function mark(ok) {
 function noteMistake(id) {
   const t = today();
   if (P.mode === 'lab') { const L = labState(); L.seen[id] = 1; L.miss[id] = t; delete L.ok[id]; }
+  else if (P.mode === 'labx') { const L = labxState(); L.miss[id] = t; delete L.ok[id]; }
   else if (P.mode === 'zh') { zhState().mistakes[id] = t; }
   else if (P.mode !== 'place') { S.mistakes[id] = t; S.seen[id] = 1; }
   else return;
@@ -11694,7 +11873,7 @@ function setQuitLabel() { const zh = isZhMode(); $('#quit').innerHTML = zh ? '\u
 function askExit() {
   if (!P) return exitPlay();
   const answered = P.res && Object.values(P.res).some(r => r.some(v => v !== null));
-  const finished = P.mode !== 'place' && P.mode !== 'zhplace' && P.round > 3;
+  const finished = P.mode !== 'place' && P.mode !== 'zhplace' && P.round > lastRound();
   if (!answered || finished) return exitPlay();
   const bar = $('#quitBar'), zh = isZhMode(), test = P.mode === 'place' || P.mode === 'zhplace';
   bar.querySelector('span').innerHTML = zh ? `<span class="zh">${test ? '\u73b0\u5728\u9000\u51fa\u6d4b\u8bd5\u5417\uff1f\u4ee5\u540e\u53ef\u4ee5\u91cd\u65b0\u6d4b\u3002' : '\u73b0\u5728\u9000\u51fa\u5417\uff1f\u8fd9\u4e00\u8bfe\u7684\u91d1\u5e01\u4e0d\u4f1a\u4fdd\u5b58\u3002'}</span>` : test ? 'Leave the level test? You can take it again any time.' : "Leave this session? Coins from it won't be saved.";
@@ -11918,11 +12097,12 @@ function placeFinish(gi, start) {
 function finishSession() {
   stopArena();
   const t = today(); let earned = 0, right = 0; const pet0 = S.pets[S.active];
-  const LB = P.mode === 'lab' ? labState() : null, labU = LB ? P.unit : 0, CHP = P.mode === 'chal' ? P.part : -1;
+  const LX = P.mode === 'labx' ? labxState() : null, LB = P.mode === 'lab' ? labState() : LX, labU = LB ? P.unit : 0, CHP = P.mode === 'chal' ? P.part : -1;
   const rows = P.items.map(it => {
     const r = P.res[it.id], all = r.every(v => v === true), w = BY_ID[it.id];
     const pay = all ? (it.review ? 2 : 1) : 0; earned += pay; if (all) right++;
-    if (LB) { LB.seen[it.id] = 1; if (all) { LB.ok[it.id] = 1; delete LB.miss[it.id]; } else LB.miss[it.id] = t; }
+    if (LX) { if (all) { LX.ok[it.id] = 1; delete LX.miss[it.id]; } else LX.miss[it.id] = t; }
+    else if (LB) { LB.seen[it.id] = 1; if (all) { LB.ok[it.id] = 1; delete LB.miss[it.id]; } else LB.miss[it.id] = t; }
     else { S.seen[it.id] = 1; if (all) delete S.mistakes[it.id]; else S.mistakes[it.id] = t; }
     return { w, r, pay, review: it.review };
   });
@@ -11933,7 +12113,7 @@ function finishSession() {
   const pdayNote = !freshRows.length || S.pday.paid ? '' : !S.pday.miss
     ? `<p class="pday">${icon('star', 'pstar')} Perfect day so far: all ${S.pday.n} new word${S.pday.n === 1 ? '' : 's'} right! Keep it up for a ${coinAmt(PERFECT_BONUS)} bonus next time.</p>`
     : wasPerfect ? `<p class="pday miss">A new word was missed, so there is no perfect-day bonus today. Try again tomorrow!</p>` : '';
-  const sres = noteStreak(P.mode === 'lab' ? 'lab' : P.mode === 'chal' ? 'chal' : 'en'), firstToday = sres === 'new' || sres === 'thawed';
+  const sres = noteStreak(P.mode === 'lab' || P.mode === 'labx' ? 'lab' : P.mode === 'chal' ? 'chal' : 'en'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins += earned; S.earned += earned; S.sessions++;
   notePetDay(pet0); addBond(pet0, P.items.filter(it => P.res[it.id].every(v => v === true)).length);
   { const cy = eggSessions() % EGG_CYCLE, msg = { [EGG_FIND]: 'You found a mystery egg! Look in your nest on the home screen.', [EGG_WIGGLE]: 'Your mystery egg started to wiggle!', [EGG_CRACK]: 'Crack! Your egg is cracking. It will hatch very soon!' }[cy];
@@ -11943,15 +12123,15 @@ function finishSession() {
   $('#roundLabel').textContent = 'Results'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   $('#stage').innerHTML = `<div class="panel results">
     <div class="res-head"><img class="pxi petimg big" src="${petURL(pet)}" alt=""><div>
-      <p class="eyebrow">${LB ? `Brainpower Lab \u00b7 Unit ${labU}` : CHP >= 0 ? `English Challenge \u00b7 ${CH_PARTS[CHP].name}` : 'Session done'}</p><h2 class="rt">${right} of ${P.items.length} words mastered</h2>
+      <p class="eyebrow">${LX ? `Extra Challenge \u00b7 Unit ${labU}` : LB ? `Brainpower Lab \u00b7 Unit ${labU}` : CHP >= 0 ? `English Challenge \u00b7 ${CH_PARTS[CHP].name}` : 'Session done'}</p><h2 class="rt">${right} of ${P.items.length} words mastered</h2>
       <p class="earn">You earned ${coinAmt(earned)}</p>
       ${streakLine(sres)}${pdayNote}</div></div>
-    <ul class="reslist">${rows.map(x => `<li><span class="rw">${esc(x.w.w)}${x.review ? '<em>review</em>' : ''}</span><span class="marks">${x.r.map((v, i) => `<span title="Round ${i + 1}">${icon(v ? 'check' : 'cross')}</span>`).join('')}</span><span class="pay ${x.pay ? '' : 'zero'}">${x.pay ? '+$' + x.pay : '$0'}</span></li>`).join('')}</ul>
-    ${rows.some(x => !x.pay) ? `<p class="muted">${LB ? 'Missed words come back first next time you play this unit, worth $2 each.' : CHP >= 0 ? 'Missed words come back in this stage from tomorrow, worth $2 each.' : 'Missed words go into your Mistake Notebook and come back tomorrow, worth $2 each.'}</p>` : ''}
+    <ul class="reslist">${rows.map(x => `<li><span class="rw">${esc(x.w.w)}${x.review ? '<em>review</em>' : ''}</span><span class="marks">${x.r.map((v, i) => `<span title="${LX ? ['Meaning', 'Use it'][i] : 'Round ' + (i + 1)}">${icon(v ? 'check' : 'cross')}</span>`).join('')}</span><span class="pay ${x.pay ? '' : 'zero'}">${x.pay ? '+$' + x.pay : '$0'}</span></li>`).join('')}</ul>
+    ${rows.some(x => !x.pay) ? `<p class="muted">${LX ? 'Missed words are marked to fix and pay $2 each when you get them right next time.' : LB ? 'Missed words come back first next time you play this unit, worth $2 each.' : CHP >= 0 ? 'Missed words come back in this stage from tomorrow, worth $2 each.' : 'Missed words go into your Mistake Notebook and come back tomorrow, worth $2 each.'}</p>` : ''}
     <div class="row"><button class="btn go big" id="again">${LB ? 'Play again' : 'Play 10 more'}</button><button class="btn" id="toHome">${LB ? 'Back to the Lab' : CHP >= 0 ? 'Back to the Challenge' : 'Home'}</button></div></div>`;
   P = null;
   const backTo = () => { if (LB) { chalId = 'lab'; route('chal'); } else if (CHP >= 0) { chalId = 'en'; route('chal'); } else route('home'); };
-  $('#again').addEventListener('click', () => claimRewards(LB ? () => startLab(labU) : CHP >= 0 ? () => startChal(CHP) : startSession));
+  $('#again').addEventListener('click', () => claimRewards(LX ? () => startLabX(labU) : LB ? () => startLab(labU) : CHP >= 0 ? () => startChal(CHP) : startSession));
   $('#toHome').addEventListener('click', () => claimRewards(backTo));
   setTimeout(() => { if (rewardQueue().length || LTD_QUEUE.length) claimRewards(backTo); }, 900);
 }
@@ -12232,7 +12412,8 @@ function boot() {
     if (!P || currentScreen !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (P.mode === 'zhplace') { if (e.key === ' ') { e.preventDefault(); const it = P.list[P.idx]; if (it) zhSay(it.id, 'call'); return; } if (e.key === 'Enter') { const nb = $('#goRound') || $('#zhPlaceMore') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); } return; } if (/^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('.zhplaceopts .zhc')[+e.key - 1]; if (b && !b.disabled) b.click(); } return; }
     if (P.mode === 'zh') { const zw = P.round <= 3 && P.order[P.round][P.idx] ? ZH_BY[cur().id] : null; if (e.key === ' ' && zw) { e.preventDefault(); zhSay(zw.id, P.round === 3 ? 'blank' : 'call'); return; } if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); return; } } zhKeydown(e); return; }
-    const w = P.round <= 3 && P.order[P.round][P.idx] ? BY_ID[cur().id] : null;
+    const w = P.round <= lastRound() && P.order[P.round][P.idx] ? BY_ID[cur().id] : null;
+    if (P.mode === 'labx') { if (e.key === ' ' && w) { e.preventDefault(); say(P.round === 2 ? w.s.replace('_', 'blank') : w.w); return; } if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); } return; } if (/^[1-4]$/.test(e.key)) { const o = document.querySelectorAll('.opt')[+e.key - 1]; if (o && !o.disabled) o.click(); } return; }
     if (e.key === ' ' && w) { e.preventDefault(); say(P.round === 3 ? w.s.replace('_', 'blank') : hearText(w)); return; }
     if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); return; } }
     if (P.round === 1 && /^[1-4]$/.test(e.key) && targets.length) { const t = targets.find(x => x.i === +e.key - 1); if (t) setPick(t.el, () => shoot(t)); }
@@ -12304,12 +12485,96 @@ function labHub() {
         ${ws.length ? `<details class="labstudy"><summary>Study the words</summary>${p.units.filter(u => labUnit(u).length).map(u => `<h4>Unit ${u}</h4><ul>${labUnit(u).map(w => `<li><button class="btn speak tiny" data-say="${esc(w.w)}" aria-label="Hear ${esc(w.w)}">${icon('speaker', 'spk')}</button><div><b>${esc(w.w)}</b>${w.alt.length > 1 ? `<span class="muted small"> (also ${esc(w.alt.slice(1).join(', '))})</span>` : ''}${L.ok[w.id] ? ` <span class="labok">${icon('check')}</span>` : ''}${w.senses.map(s => `<p class="labdef">${posTag(s.pos)} ${esc(s.def)}</p><p class="labex">${exHtml(s.ex, true)}</p>`).join('')}</div></li>`).join('')}</ul>`).join('')}</details>` : ''}
       </div>`;
     }).join('')}
+    ${labxHub()}
   </div>`;
 }
 function labClick(e) {
+  const x = e.target.closest('[data-labx]'); if (x) { startLabX(+x.dataset.labx); return true; }
   const u = e.target.closest('[data-lab]'); if (u) { startLab(+u.dataset.lab); return true; }
   const s = e.target.closest('[data-say]'); if (s) { say(s.dataset.say); return true; }
   return false;
+}
+
+// ================= EXTRA CHALLENGE: the derived words, meaning and use only, unit by unit in the book's order =================
+const LABX = LABX_RAW.trim().split('\n').filter(l => l.trim() && !l.startsWith('#')).map((line, i) => {
+  const [u, w, h, sn, us] = line.split('|');
+  const sp = w.split('/');
+  const senses = sn.split(' ~ ').map(x => { const [pd, ex] = x.split('=>'), k = pd.indexOf('='); return { pos: pd.slice(0, k).trim(), def: pd.slice(k + 1).trim(), ex: (ex || '').trim() }; });
+  const uses = us.split(' ~ ').map(x => { const [s, o] = x.split('::'); return { s: s.trim(), o: o.split(',').map(t => t.trim()) }; });
+  return { id: 'labx:' + sp[0].toLowerCase(), labx: true, unit: +u, i, w: sp[0], alt: sp.map(x => x.toLowerCase()), head: h.trim(), senses, uses, s: uses[0].s, o: uses[0].o, ex: '', cue: '', mean: senses.map(x => x.pos + '. ' + x.def).join(' / ') };
+});
+LABX.forEach(w => { BY_ID[w.id] = w; });
+const labxUnit = u => LABX.filter(w => w.unit === u);
+const LABX_UNITS = [...new Set(LABX.map(w => w.unit))].sort((a, b) => a - b);
+const LABX_ROUND = { 1: { name: 'Meaning' }, 2: { name: 'Use it' } };
+// words from different units whose meanings are too close to share one question
+const LABX_CLOSE = { condescending: ['hubristic'] };
+function labxState() { if (!S.labx) S.labx = { ok: {}, miss: {} }; return S.labx; }
+// a meaning question: one of the word's meanings, against meanings of other words from the same unit (same part of speech first)
+function labxMeaningQ(w) {
+  const k = w.senses.length > 1 ? (w.defNext = ((w.defNext ?? Math.floor(Math.random() * w.senses.length)) + 1) % w.senses.length) : 0;
+  const sense = w.senses[k], own = new Set(w.senses.map(x => x.def));
+  // same unit and same part of speech first, then the same part of speech from the nearest units, then anything from the unit
+  const avoid = LABX_CLOSE[w.w] || [];
+  const near = shuffle(LABX.filter(x => x !== w && x.unit !== w.unit && !avoid.includes(x.w) && !(LABX_CLOSE[x.w] || []).includes(w.w))).sort((a, b) => Math.abs(a.unit - w.unit) - Math.abs(b.unit - w.unit));
+  const sameDef = x => (x.senses.find(y => y.pos === sense.pos) || {}).def;
+  const mine = shuffle(labxUnit(w.unit).filter(x => x !== w));
+  const pool = [...mine.map(sameDef), ...near.map(sameDef), ...mine.map(x => x.senses[0].def)];
+  const pick = []; for (const d of pool) { if (pick.length >= 3) break; if (d && !own.has(d) && !pick.includes(d)) pick.push(d); }
+  return { pos: sense.pos, ans: sense.def, opts: [sense.def, ...pick] };
+}
+function startLabX(u) {
+  if (!S.pets.length) { maybeFirstPet(); return; }
+  const ws = labxUnit(u); if (!ws.length) { toast('No words in this unit yet.'); return; }
+  const L = labxState();
+  const items = ws.map(w => ({ id: w.id, review: !!L.miss[w.id], practice: true }));
+  ws.forEach(w => { const k = w.uses.length > 1 ? (w.useNext = ((w.useNext ?? Math.floor(Math.random() * w.uses.length)) + 1) % w.uses.length) : 0; w.s = w.uses[k].s; w.o = w.uses[k].o; w.mq = labxMeaningQ(w); });
+  P = { mode: 'labx', unit: u, items, round: 1, idx: 0, order: { 1: items, 2: items }, res: Object.fromEntries(items.map(i => [i.id, [null, null]])), busy: false, typed: '' };
+  route('play'); roundIntro();
+}
+function labxIntro(n, reviews) {
+  $('#stage').innerHTML = `<div class="panel intro">
+    <p class="eyebrow">Extra Challenge · Unit ${P.unit} · Round ${n} of 2</p>
+    <h2 class="rt">${LABX_ROUND[n].name}</h2>
+    <p>${n === 1 ? 'Read each word and pick what it means.' : 'Read each sentence and pick the word that fits.'}</p>
+    ${n === 1 ? `<p class="muted">${P.items.length} words from Unit ${P.unit}, in the same order as your book. No spelling this time! A word earns a coin when you get both rounds right${reviews ? `, and the ${reviews} marked to fix are worth $2 each` : ''}.</p>` : ''}
+    <button class="btn big go" id="goRound">Go!</button></div>`;
+  $('#goRound').addEventListener('click', () => { P.idx = 0; showQuestion(); });
+  $('#goRound').focus();
+}
+function qMeaning() {
+  stopArena();
+  const w = BY_ID[cur().id], q = w.mq, opts = shuffle(q.opts);
+  $('#stage').innerHTML = `<div class="ask"><button class="btn speak" id="hear">${icon('speaker', 'spk')} Hear it</button></div>
+   <div class="panel sentence mqword"><p class="eyebrow">What does this word mean?</p><p class="mqw">${esc(w.w)}</p><p class="muted small">${posTag(q.pos)} · from <b>${esc(w.head)}</b>${w.alt.length > 1 ? ` · also spelled ${esc(w.alt.slice(1).join(', '))}` : ''}</p></div>
+   <div class="opts defs">${opts.map((o, i) => `<button class="btn opt" data-o="${esc(o)}"><b>${i + 1}</b><span>${esc(o)}</span></button>`).join('')}</div>
+   ${confirmRow('Check')}
+   <div class="fb" id="fb" aria-live="polite"><span class="muted">Pick the meaning that fits, then press Check.</span></div><div id="mqMore"></div>`;
+  wireConfirm();
+  $('#hear').addEventListener('click', () => say(w.w));
+  document.querySelectorAll('.opt').forEach(btn => btn.addEventListener('click', () => setPick(btn, () => pickDef(btn))));
+}
+function pickDef(btn) {
+  if (P.busy) return; P.busy = true;
+  const w = BY_ID[cur().id], q = w.mq, choice = btn.dataset.o, ok = choice === q.ans;
+  document.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.dataset.o === q.ans) x.classList.add('right'); else if (x === btn) x.classList.add('wrong'); });
+  $('#mqMore').innerHTML = meaningCard(w);
+  mark(ok);
+  if (ok) { $('#fb').innerHTML = `<span class="good">${icon('check')} Yes! That's what <b>${esc(w.w)}</b> means.</span> <button class="btn go" id="nextBtn">Next</button>`; }
+  else { $('#fb').innerHTML = `<span class="badtxt">${icon('cross')} Not quite. Here's what <b>${esc(w.w)}</b> means.</span> <button class="btn go" id="nextBtn">Next</button>`; }
+  $('#nextBtn').addEventListener('click', next); $('#nextBtn').focus();
+}
+function labxHub() {
+  const L = labxState(), all = LABX.length, done = LABX.filter(w => L.ok[w.id]).length;
+  const nextUp = LABX_UNITS.find(u => labxUnit(u).some(w => !L.ok[w.id]));
+  return `<div class="labpart labx"><h3>Extra Challenge <small>Word families</small></h3>
+    <p class="small labsum">The words that grow out of each unit's words, like <b>insight</b> from insightful. No spelling: pick the meaning, then use it in a sentence. ${done} of ${all} words mastered.</p>
+    <div class="labunits">${LABX_UNITS.map(u => {
+      const uw = labxUnit(u), ud = uw.filter(w => L.ok[w.id]).length, um = uw.filter(w => L.miss[w.id]).length;
+      return `<button class="labunit${u === nextUp ? ' nextup' : ''}${ud === uw.length ? ' alldone' : ''}" data-labx="${u}"><b>Unit ${u}</b><span>${ud} / ${uw.length}</span>${um ? `<em>${um} to fix</em>` : u === nextUp ? '<em class="nx">Next up</em>' : ''}</button>`;
+    }).join('')}</div>
+    <details class="labstudy"><summary>Study the word families</summary>${LABX_UNITS.map(u => `<h4>Unit ${u}</h4><ul>${labxUnit(u).map(w => `<li><button class="btn speak tiny" data-say="${esc(w.w)}" aria-label="Hear ${esc(w.w)}">${icon('speaker', 'spk')}</button><div><b>${esc(w.w)}</b><span class="muted small"> from ${esc(w.head)}${w.alt.length > 1 ? `, also ${esc(w.alt.slice(1).join(', '))}` : ''}</span>${L.ok[w.id] ? ` <span class="labok">${icon('check')}</span>` : ''}${w.senses.map(s => `<p class="labdef">${posTag(s.pos)} ${esc(s.def)}</p><p class="labex">${exHtml(s.ex, true)}</p>`).join('')}</div></li>`).join('')}</ul>`).join('')}</details>
+  </div>`;
 }
 // ================= TEST TOOLS (only in the Test profile) =================
 function renderTestTools() {
