@@ -32,7 +32,36 @@ function refreshFriendsBadge() { const b = $('#goFriends'); if (b) b.classList.t
 const visitDay = at => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const petLabel = (pet) => `${esc(pet.name)} the ${PETS[pet.kind] ? PETS[pet.kind].name : 'Pet'}`;
 
+// fetch everyone's latest save straight from the cloud: the live updates can stop when a tablet sleeps or the app sits in the background
+let friendsFetchedAt = 0, friendsFetching = false;
+async function refreshFriendsFromCloud(force) {
+  if (typeof cloudDb === 'undefined' || !cloudDb || friendsFetching || (!force && Date.now() - friendsFetchedAt < 15000)) return;
+  friendsFetching = true;
+  try {
+    const snap = await cloudDb.collection('profiles').get();
+    snap.docs.forEach(doc => { if (doc.id !== TEST_ID) takeRemote(doc.id, doc.data()); });
+    storeProfiles(); friendsFetchedAt = Date.now();
+    if (currentScreen === 'friends') renderFriends(); else if (currentScreen === 'town' && TOWN_OF) renderTown(); else if (currentScreen === 'home') refreshFriendsBadge();
+  } catch (e) { console.warn('friends refresh', e); }
+  friendsFetching = false;
+}
 function renderFriends() {
+  try { renderFriendsInner(); } catch (e) {
+    console.error('friends', e);
+    $('#friendsBody').innerHTML = `<div class="panel"><h2>My friends</h2><p class="muted">Friends didn't load just now. <button class="btn small" data-fretry="1">Try again</button></p></div>`;
+  }
+  refreshFriendsFromCloud();
+}
+function friendCard(p) {
+  const st = friendSave(p.id), pets = (st && st.pets) || [];
+  let pics = '';
+  if (st && pets.length) pics = pets.map((pet, i) => { let src = ''; try { src = petURL(pet); } catch (e) { console.warn('friend pet', e); } return `<button class="fpet" data-fvisit="${esc(p.id)}" data-fpi="${i}">${src ? `<img class="pxi" src="${src}" alt="">` : ''}<span>${esc(pet.name)}</span><small>Visit</small></button>`; }).join('');
+  return `<div class="fcard"><div class="fhead"><b>${esc(p.name)}</b><span>${st ? `<button class="btn small" data-ftown="${esc(p.id)}">${esc(p.name)}'s Pet Town</button> ` : ''}${isTester() ? '' : `<button class="linkbtn small" data-funf="${esc(p.id)}">Remove friend</button>`}</span></div>
+      ${!st ? `<p class="muted small">Getting ${esc(p.name)}'s pets&hellip;</p>`
+        : !pets.length ? `<p class="muted small">${esc(p.name)} doesn't have a pet yet.</p>`
+        : `<div class="fpets">${pics}</div>`}</div>`;
+}
+function renderFriendsInner() {
   const fl = myFriendList(), people = friendPeople(), reqs = friendRequests();
   const mutual = people.filter(p => isFriend(p.id)), waiting = people.filter(p => fl.includes(p.id) && !theyWant(p.id) && !isTester());
   const others = people.filter(p => !fl.includes(p.id) && !reqs.includes(p) && !isTester());
@@ -41,13 +70,7 @@ function renderFriends() {
       <span><button class="btn small go" data-fyes="${esc(p.id)}">Yes!</button> <button class="btn small" data-fno="${esc(p.id)}">No thanks</button></span></div>`).join('')}</div>`;
   h += `<div class="panel"><h2>My friends</h2>`;
   if (!mutual.length) h += `<p class="muted">No friends yet. Ask someone below! When they say yes, your pets can visit each other's homes.</p>`;
-  mutual.forEach(p => {
-    const st = friendSave(p.id), pets = (st && st.pets) || [];
-    h += `<div class="fcard"><div class="fhead"><b>${esc(p.name)}</b><span>${st ? `<button class="btn small" data-ftown="${esc(p.id)}">${esc(p.name)}'s Pet Town</button> ` : ''}${isTester() ? '' : `<button class="linkbtn small" data-funf="${esc(p.id)}">Remove friend</button>`}</span></div>
-      ${!st ? `<p class="muted small">${esc(p.name)}'s pets aren't on this device yet. Try again in a moment.</p>`
-        : !pets.length ? `<p class="muted small">${esc(p.name)} doesn't have a pet yet.</p>`
-        : `<div class="fpets">${pets.map((pet, i) => `<button class="fpet" data-fvisit="${esc(p.id)}" data-fpi="${i}"><img class="pxi" src="${petURL(pet)}" alt=""><span>${esc(pet.name)}</span><small>Visit</small></button>`).join('')}</div>`}</div>`;
-  });
+  mutual.forEach(p => { try { h += friendCard(p); } catch (e) { console.warn('friend card', e); h += `<div class="fcard"><div class="fhead"><b>${esc(p.name)}</b></div><p class="muted small">Couldn't show ${esc(p.name)}'s pets just now.</p></div>`; } });
   if (waiting.length) h += waiting.map(p => `<div class="frow muted"><span>Waiting for <b>${esc(p.name)}</b> to say yes&hellip;</span><button class="linkbtn small" data-fcancel="${esc(p.id)}">Cancel</button></div>`).join('');
   h += `</div>`;
   if (others.length) h += `<div class="panel"><h2>Add a friend</h2>${others.map(p => `<div class="frow"><span><b>${esc(p.name)}</b></span><button class="btn small" data-fadd="${esc(p.id)}">Ask to be friends</button></div>`).join('')}
@@ -60,6 +83,7 @@ function renderFriends() {
 }
 function friendsClick(e) {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, fl = myFriendList();
+  if (d.fretry) { refreshFriendsFromCloud(true); return renderFriends(); }
   if (d.fadd) { if (!fl.includes(d.fadd)) fl.push(d.fadd); S.friendNo = (S.friendNo || []).filter(x => x !== d.fadd); save(); SFX.good(); toast(`Friend request sent!`); return renderFriends(); }
   if (d.fyes) { if (!fl.includes(d.fyes)) fl.push(d.fyes); save(); SFX.coin(); toast(`You and ${(PROFILES.find(p => p.id === d.fyes) || {}).name} are friends now!`); return renderFriends(); }
   if (d.fno) { S.friendNo = [...new Set([...(S.friendNo || []), d.fno])]; save(); SFX.tap(); return renderFriends(); }
@@ -124,4 +148,6 @@ function drawHearts(c, t, until, spots) {
     requestAnimationFrame(loop);
   })(0);
   setInterval(() => { if (currentScreen === 'home') refreshFriendsBadge(); }, 5000);
+  setInterval(() => { if (currentScreen === 'home' && !document.hidden) refreshFriendsFromCloud(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && PROFILE && ['home', 'friends', 'town'].includes(currentScreen)) refreshFriendsFromCloud(true); });
 })();

@@ -341,9 +341,12 @@ function migrate(o) {
 // the artifact to any device or browser; this device also keeps a copy in localStorage.
 const LS_PROF = 'spellpets-profiles-v1', LS_ACTIVE = 'spellpets-active-profile';
 const lsKey = id => LS_KEY + ':' + id;
-function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+// browser storage can be missing, full or blocked (some app views, private windows): everything written this session is also kept in memory,
+// so other players' saves (friends, their Pet Town) still work when the browser won't keep them
+const LSMEM = {};
+function lsGet(k) { if (k in LSMEM) return LSMEM[k]; try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { LSMEM[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { delete LSMEM[k]; try { localStorage.removeItem(k); } catch (e) {} }
 let PROFILES = (() => { try { return JSON.parse(lsGet(LS_PROF)) || []; } catch (e) { return []; } })();
 const storeProfiles = () => lsSet(LS_PROF, JSON.stringify(PROFILES));
 function localSave(id) { try { const t = lsGet(lsKey(id)); return t ? migrate(JSON.parse(t)) : null; } catch (e) { return null; } }
