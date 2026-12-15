@@ -30,7 +30,7 @@ function isBodyPx(r, g, b, kind) {
   const cream = kind === 'rabbit';                            // the rabbit's fur IS the cream colour
   if (!cream && s < 0.2 && l > 0.8) return false;             // cream belly, white highlights
   if (l > (cream ? 0.97 : 0.86)) return false;
-  if (kind !== 'pig' && s > 0.3 && l > 0.62 && (h > 325 || h < (kind === 'octopus' ? 0 : 12))) return false; // cheeks (the octopus itself is salmon pink, so only the rosier pinks are its cheeks)
+  if (kind !== 'pig' && s > 0.3 && l > (kind === 'parrot' ? 0.72 : 0.62) && (h > 325 || h < (kind === 'octopus' ? 0 : 12))) return false; // cheeks (the octopus itself is salmon pink, so only the rosier pinks are its cheeks)
   return true;
 }
 // Recolour the body with a 3-stop gradient (dark, base, light) chosen by the original brightness.
@@ -204,9 +204,28 @@ function recolorFur(ctx, kind, pal, pat, fitKey) {
 }
 function fitRect(kind, key) {                               // where a drawn picture goes on the pet's canvas
   const [w, h, cx] = FIT_META.img[kind + '-' + key], bw = (SPR['pet-' + kind] || {}).width || w, bcx = FIT_META.base[kind] != null ? FIT_META.base[kind] : bw / 2;
-  const k = Math.min(1, (PET_CH - 2) / h, PET_CW / w), dw = w * k, dh = h * k;
+  const k = Math.min(1, (PET_CH - 2) / h), dw = w * k, dh = h * k;
   let left = PET_CW / 2 + (bcx - bw / 2) - cx * k; left = Math.max(0, Math.min(PET_CW - dw, left));
   return [Math.round(left), Math.round(PET_CH - 2 - dh), Math.round(dw), Math.round(dh)];
+}
+// the plain pet as drawn in the wardrobe set (fit '<kind>-bare'): where it sits on the canvas and where its eyes are
+const hasBare = kind => typeof FIT_META !== 'undefined' && !!FIT_META.img[kind + '-bare'] && !!(FIT_META.eyes || {})[kind];
+function bareGeom(kind) {
+  const [left, top, dw, dh] = fitRect(kind, 'bare'), k = dw / FIT_META.img[kind + '-bare'][0], [ex, ey, es, er, pts] = FIT_META.eyes[kind];
+  const G = { kind, ox: left, oy: top, w: dw, h: dh, ex: left + ex * k, ey: top + ey * k, es: es * k, er: er * k, pts: pts.map(([x, y]) => [left + x * k, top + y * k]) };
+  G.neckY = G.ey + G.es * 0.8; return G;
+}
+function blinkAt(lx, G) {                                   // eyes closed for a moment: cover each eye with the fur below it, then a little smile line
+  G.pts.forEach(([x, y]) => {
+    const r = G.er + 1.5, smp = lx.getImageData(Math.round(x), Math.round(y + r + 3), 1, 1).data;
+    lx.fillStyle = `rgb(${smp[0]},${smp[1]},${smp[2]})`; lx.beginPath(); lx.ellipse(x, y, r + 1, r + 1.5, 0, 0, Math.PI * 2); lx.fill();
+    lx.strokeStyle = '#1d1426'; lx.lineWidth = 3; lx.lineCap = 'round'; lx.beginPath(); lx.moveTo(x - r, y); lx.quadraticCurveTo(x, y + r * .9, x + r, y); lx.stroke();
+  });
+}
+function fitWidth(kind, key) {                             // canvas width a drawn picture needs so nothing at its sides is cut off
+  const [w, h, cx] = FIT_META.img[kind + '-' + key], bw = (SPR['pet-' + kind] || {}).width || w, bcx = FIT_META.base[kind] != null ? FIT_META.base[kind] : bw / 2;
+  const k = Math.min(1, (PET_CH - 2) / h), L = (bcx - bw / 2) - cx * k, R = L + w * k;
+  return Math.ceil(2 * Math.max(-L, R)) + 4;
 }
 function drawFitted(lx, f, kind, key) {
   const [w, h, , sx, sy] = FIT_META.img[kind + '-' + key];
@@ -234,12 +253,17 @@ const PET_WIDE = { dragon: 264 };
 function renderPet(pet, o = {}) {
   const W = PET_WIDE[pet.kind] || PET_CW0;
   PET_CW = W; let raw; try { raw = renderPetRaw(pet, o); } finally { PET_CW = PET_CW0; }
-  const k = PET_SCALE[pet.kind] || 1;
+  let k = PET_SCALE[pet.kind] || 1; const RW = raw.width;
   if (k === 1) return raw;
-  const c = document.createElement('canvas'); c.width = W; c.height = PET_CH;
+  if (k > 1) {                                                // a tall outfit (wizard hat, crown) would be cut at the top: grow it only as far as there is room
+    const d = raw.getContext('2d').getImageData(0, 0, RW, PET_CH).data; let top = 0;
+    find: for (; top < PET_CH; top++) for (let i = 0; i < RW; i++) if (d[(top * RW + i) * 4 + 3] > 30) break find;
+    const by0 = PET_CH - 2; k = Math.min(k, by0 / Math.max(1, by0 - top));
+  }
+  const CW = Math.ceil(RW * Math.max(1, k)), c = document.createElement('canvas'); c.width = CW; c.height = PET_CH;   // grown pets get a wider canvas, so their sides aren't cut off
   const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-  const w = W * k, h = PET_CH * k, by = PET_CH - 2;
-  x.drawImage(raw, (W - w) / 2, by - (by * k), w, h);
+  const w = RW * k, h = PET_CH * k, by = PET_CH - 2;
+  x.drawImage(raw, (CW - w) / 2, by - (by * k), w, h);
   return c;
 }
 function renderPetRaw(pet, o = {}) {
@@ -247,7 +271,7 @@ function renderPetRaw(pet, o = {}) {
   const c = document.createElement('canvas'); c.width = PET_CW; c.height = PET_CH;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!im0) return c;
-  const G = petGeom(kind);
+  let G = petGeom(kind);
   const get = k => (o[k] !== undefined ? o[k] : pet[k]);
   const skin = get('skin'), look = get('look'), cos = get('costume') && typeof COSTUMES !== 'undefined' && COSTUMES[get('costume')];
   const legend = legendSprite(kind, skin);
@@ -266,24 +290,29 @@ function renderPetRaw(pet, o = {}) {
   const singles = ['hat', 'eyes', 'neck', 'back', 'body'].map(get).filter(Boolean);
   // a hat with its own drawn outfit (wizard robe, crown cape, party outfit) is worn as that whole picture, even with other things on
   const hatFit = ['wizard', 'crown', 'party'].includes(get('hat')) && singles.length > 1 ? FIT_KEY[get('hat')] : null;
-  const fitKey = get('costume') && cos ? get('costume') : look ? look : singles.length === 1 ? FIT_KEY[singles[0]] : hatFit;
   const artSkin = skin && skin.startsWith('a-'), procedural = !!cos || (!look && singles.length > 0);
+  const fitKey = get('costume') && cos ? get('costume') : look ? look : singles.length === 1 ? FIT_KEY[singles[0]] : hatFit || (!cos && !singles.length && !artSkin && hasBare(kind) ? 'bare' : null);
   const bigHat = ['wizard', 'crown', 'party'].includes(get('hat')) && !cos && !look && fitKey === FIT_KEY[get('hat')];   // never the old pixel wizard/crown/party hat
   if (fitKey && (look || !artSkin || !procedural || bigHat)) {           // drawn pictures for everything; colour skins recolour only the fur
     const f = fitImg(kind, fitKey);
     if (f && f.ok) {
+      const need = fitWidth(kind, fitKey); if (need > PET_CW) { PET_CW = need; c.width = need; }
       const L = document.createElement('canvas'); L.width = PET_CW; L.height = PET_CH; const lx = L.getContext('2d', { willReadFrequently: true });
       drawFitted(lx, f, kind, fitKey);
       if (skin === 'ltd' && LTD[kind]) recolorFur(lx, kind, LTD[kind].pal, LTD[kind].pat, fitKey); else if (skin && SKINS[skin]) recolorFur(lx, kind, SKINS[skin].pal, undefined, fitKey);
+      if (fitKey === 'bare' && o.blink) blinkAt(lx, bareGeom(kind));
       ctx.drawImage(L, 0, 0); return c;
     }
     if (look) o = { ...o, look: null };                       // still loading: the plain pet for a moment
   }
   const hat = cos ? null : get('hat'), eyes = cos ? null : get('eyes'), neck = cos ? null : get('neck'), back = cos ? null : get('back'), body = cos ? null : get('body');
   const im = petImage(kind, skin);
-  // the pet itself (own layer so skins only touch the pet)
+  // the pet itself (own layer so skins only touch the pet): the wardrobe set's plain picture when it's ready, so several clothes together match the drawn outfits
   const L = document.createElement('canvas'); L.width = PET_CW; L.height = PET_CH;
-  const lx = L.getContext('2d', { willReadFrequently: true }); lx.drawImage(im, G.ox + Math.round((im0.width - im.width) / 2), G.oy + im0.height - im.height);
+  const lx = L.getContext('2d', { willReadFrequently: true });
+  const fb = !artSkin && hasBare(kind) && fitImg(kind, 'bare'), onBare = !!(fb && fb.ok);
+  if (onBare) { const need = fitWidth(kind, 'bare'); if (need > PET_CW) { PET_CW = need; c.width = need; L.width = need; } G = bareGeom(kind); drawFitted(lx, fb, kind, 'bare'); }
+  else lx.drawImage(im, G.ox + Math.round((im0.width - im.width) / 2), G.oy + im0.height - im.height);
   if (cos) costumeLayers(ctx, lx, G, cos, 'behind');
   // backpack sits behind the pet, peeking out beside its back
   if (back && SPR[WEAR[back]]) {
@@ -291,9 +320,10 @@ function renderPetRaw(pet, o = {}) {
     drawFit(ctx, SPR[WEAR[back]], sp[1] - bw * 0.12, G.neckY - G.es * 0.15, bw);
   }
   const ltd = skin === 'ltd' ? LTD[kind] : null;
-  if (ltd) recolor(lx, PET_CW, PET_CH, kind, ltd.pal, ltd.pat);
+  if (onBare) { if (ltd) recolorFur(lx, kind, ltd.pal, ltd.pat, 'bare'); else if (skin && SKINS[skin]) recolorFur(lx, kind, SKINS[skin].pal, undefined, 'bare'); if (o.blink && !(cos && cos.parts.some(p => p.layer === 'hood'))) blinkAt(lx, G); }
+  else if (ltd) recolor(lx, PET_CW, PET_CH, kind, ltd.pal, ltd.pat);
   else if (skin && SKINS[skin]) recolor(lx, PET_CW, PET_CH, kind, SKINS[skin].pal);
-  if (o.blink && PET_ANCHOR[kind] && PET_ANCHOR[kind].ex != null && !PET_ANCHOR[kind].noblink && !(cos && cos.parts.some(p => p.layer === 'hood'))) {
+  if (!onBare && o.blink && PET_ANCHOR[kind] && PET_ANCHOR[kind].ex != null && !PET_ANCHOR[kind].noblink && !(cos && cos.parts.some(p => p.layer === 'hood'))) {
     const half = kind === 'parrot' ? [0] : [-G.es / 2, G.es / 2];
     half.forEach(dx => {
       const x = G.ex + dx, r = G.er + 1.5, smp = lx.getImageData(Math.round(x), Math.round(G.ey + r + 3), 1, 1).data;

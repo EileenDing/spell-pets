@@ -14,7 +14,7 @@ def cx_of(im):
 s9 = open('../../sprdata9.js').read(); meta = json.loads(s9[s9.index('{'):s9.rindex('}') + 1])
 ref = Image.open(f'fit/{kind}-bowtie.png'); s = float(np.median([b.height / ref.height, b.width / ref.width]))
 meta['base'][kind] = round(cx_of(b), 1); ims = []
-for n in SPECIAL + EVERYDAY:
+for n in SPECIAL + EVERYDAY + (['bare'] if os.path.exists(f'fit/{kind}-bare.png') else []):
     im = Image.open(f'fit/{kind}-{n}.png'); im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS); ims.append((n, im))
 cols = 7; cw = max(i.width for _, i in ims) + 2; ch = max(i.height for _, i in ims) + 2; rows = (len(ims) + cols - 1) // cols
 at = Image.new('RGBA', (cw * cols, ch * rows), (0, 0, 0, 0))
