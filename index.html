@@ -9660,9 +9660,13 @@ function renderPetRaw(pet, o = {}) {
   // the pet itself (own layer so skins only touch the pet): the wardrobe set's plain picture when it's ready, so several clothes together match the drawn outfits
   const L = document.createElement('canvas'); L.width = PET_CW; L.height = PET_CH;
   const lx = L.getContext('2d', { willReadFrequently: true });
-  const fb = !artSkin && hasBare(kind) && fitImg(kind, 'bare'), onBare = !!(fb && fb.ok);
-  if (onBare) { const need = fitWidth(kind, 'bare'); if (need > PET_CW) { PET_CW = need; c.width = need; L.width = need; } G = bareGeom(kind); drawFitted(lx, fb, kind, 'bare'); }
+  // with glasses on, start from the drawn picture of this pet wearing them, so the glasses are the wardrobe's own, then add the rest on top
+  const gk = eyes === 'shades' ? 'sunglasses' : eyes === 'round' ? 'roundglasses' : null, gf = gk && !artSkin && hasBare(kind) && FIT_META.img[kind + '-' + gk] && fitImg(kind, gk);
+  const baseKey = gf && gf.ok ? gk : 'bare';
+  const fb = !artSkin && hasBare(kind) && fitImg(kind, baseKey), onBare = !!(fb && fb.ok);
+  if (onBare) { const need = fitWidth(kind, baseKey); if (need > PET_CW) { PET_CW = need; c.width = need; L.width = need; } G = bareGeom(kind); drawFitted(lx, fb, kind, baseKey); }
   else lx.drawImage(im, G.ox + Math.round((im0.width - im.width) / 2), G.oy + im0.height - im.height);
+  const glassesDrawn = onBare && baseKey !== 'bare';
   if (cos) costumeLayers(ctx, lx, G, cos, 'behind');
   // backpack sits behind the pet, peeking out beside its back
   if (back && SPR[WEAR[back]]) {
@@ -9670,7 +9674,7 @@ function renderPetRaw(pet, o = {}) {
     drawFit(ctx, SPR[WEAR[back]], sp[1] - bw * 0.12, G.neckY - G.es * 0.15, bw);
   }
   const ltd = skin === 'ltd' ? LTD[kind] : null;
-  if (onBare) { if (ltd) recolorFur(lx, kind, ltd.pal, ltd.pat, 'bare'); else if (skin && SKINS[skin]) recolorFur(lx, kind, SKINS[skin].pal, undefined, 'bare'); if (o.blink && !(cos && cos.parts.some(p => p.layer === 'hood'))) blinkAt(lx, G); }
+  if (onBare) { if (ltd) recolorFur(lx, kind, ltd.pal, ltd.pat, baseKey); else if (skin && SKINS[skin]) recolorFur(lx, kind, SKINS[skin].pal, undefined, baseKey); if (o.blink && !glassesDrawn && !(cos && cos.parts.some(p => p.layer === 'hood'))) blinkAt(lx, G); }
   else if (ltd) recolor(lx, PET_CW, PET_CH, kind, ltd.pal, ltd.pat);
   else if (skin && SKINS[skin]) recolor(lx, PET_CW, PET_CH, kind, SKINS[skin].pal);
   if (!onBare && o.blink && PET_ANCHOR[kind] && PET_ANCHOR[kind].ex != null && !PET_ANCHOR[kind].noblink && !(cos && cos.parts.some(p => p.layer === 'hood'))) {
@@ -9689,8 +9693,8 @@ function renderPetRaw(pet, o = {}) {
   // neck, glasses, hat on top
   if (neck === 'scarf' && SPR['wear-scarf']) drawFit(ctx, SPR['wear-scarf'], G.ex + G.es * 0.08, G.neckY - G.es * 0.42, G.es * 1.75);
   if (neck === 'bowtie' && SPR['wear-bow']) drawFit(ctx, SPR['wear-bow'], G.ex, G.neckY - G.es * 0.3, G.es * 0.95);
-  if (eyes === 'round' && SPR['wear-glasses']) { const gw = G.es * 1.8; drawFit(ctx, SPR['wear-glasses'], G.ex, G.ey - gw * 56 / 139 / 2, gw); }
-  if (eyes === 'shades' && shadesImg()) { const gw = G.es * 1.8; drawFit(ctx, shadesImg(), G.ex, G.ey - gw * 56 / 139 / 2, gw); }
+  if (eyes === 'round' && !glassesDrawn && SPR['wear-glasses']) { const gw = G.es * 1.8; drawFit(ctx, SPR['wear-glasses'], G.ex, G.ey - gw * 56 / 139 / 2, gw); }
+  if (eyes === 'shades' && !glassesDrawn && shadesImg()) { const gw = G.es * 1.8; drawFit(ctx, shadesImg(), G.ex, G.ey - gw * 56 / 139 / 2, gw); }
   if (hat) {                                                  // sized by the head (wide-set eyes like a frog's would make it huge) and never above the picture
     const hes = Math.min(G.es, 56), bottom = G.ey - hes * 0.42, room = Math.max(24, bottom - 3);
     if (WEAR[hat] && SPR[WEAR[hat]]) { const img = SPR[WEAR[hat]]; let wd = hes * (hat === 'strawhat' ? 2.35 : 1.95); if (img.height * wd / img.width > room) wd = room * img.width / img.height; drawFit(ctx, img, G.ex + (hat === 'cap' ? -hes * .12 : 0), Math.max(3, bottom - img.height * wd / img.width), wd); }
