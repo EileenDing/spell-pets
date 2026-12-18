@@ -564,7 +564,7 @@ function renderShop() {
         ${tp && BOX_SETS.includes(st.k) && !S.owned['set-' + st.k] ? `<span class="muted small">Win all 16 pieces from lucky boxes (team goal) to get the whole room!</span>` : tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
   } else {
     const forKind = (S.pets[shopPet] || me || {}).kind;
-    const items = SHOP.filter(i => i.cat === shopTab && !i.legacy && (!i.petKind || (shopTab === 'skins' ? i.petKind === forKind : S.pets.some(p => p.kind === i.petKind))));   // a pet's own skins show only under that pet
+    const items = SHOP.filter(i => i.cat === shopTab && !i.legacy && (!i.drop || S.owned[i.id]) && (!i.petKind || (shopTab === 'skins' ? i.petKind === forKind : S.pets.some(p => p.kind === i.petKind))));   // a pet's own skins show only under that pet
     // legendary looks of the pet you're shopping for: the ones bought, then either the choices (bond full) or one mystery card
     const ltd = shopTab !== 'skins' ? '' : [S.pets[shopPet] || me].filter(Boolean).map(p => {
       const own = lgOwn(p.kind), ready = ltdReady(p.kind), all = bondAllOwned(p.kind);

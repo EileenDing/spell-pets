@@ -24,12 +24,13 @@ function rgbHSL(r, g, b) {
 function lerp3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 
 // Where the body colour is: not outline, not cream/white, not the pink cheeks.
+let BODY_LMAX = 0;
 function isBodyPx(r, g, b, kind) {
   const lum = 0.299 * r + 0.587 * g + 0.114 * b; if (lum < 62) return false;
   const [h, s, l] = rgbHSL(r, g, b);
   const cream = kind === 'rabbit';                            // the rabbit's fur IS the cream colour
   if (!cream && s < 0.2 && l > 0.8) return false;             // cream belly, white highlights
-  if (l > (cream ? 0.97 : 0.86)) return false;
+  if (l > (cream ? 0.97 : BODY_LMAX || 0.86)) return false;   // (a few pale-furred pictures lift the line: FIT_META.lmax)
   if (kind !== 'pig' && s > 0.3 && l > (kind === 'parrot' ? 0.72 : 0.62) && (h > 325 || h < (kind === 'octopus' ? 0 : 12))) return false; // cheeks (the octopus itself is salmon pink, so only the rosier pinks are its cheeks)
   return true;
 }
@@ -198,7 +199,8 @@ function recolorFur(ctx, kind, pal, pat, fitKey) {
   const id = ctx.getImageData(0, 0, PET_CW, PET_CH), d = id.data, keep = new Uint8Array(d.length / 4);
   for (let i = 0, p = 0; i < d.length; i += 4, p++) { if (d[i + 3] < 30) continue; const [h, s] = rgbHSL(d[i], d[i + 1], d[i + 2]); const dh = Math.min(Math.abs(h - hue), 360 - Math.abs(h - hue)); if (dh > tol || s < 0.12) keep[p] = 1; }
   const hold = fitKey && fitKeep(kind, fitKey); if (hold) for (let p = 0; p < keep.length; p++) if (hold[p * 4 + 3] > 127) keep[p] = 1;   // marked clothes (the straw hat) never change colour
-  const save = new Uint8ClampedArray(d); recolor(ctx, PET_CW, PET_CH, kind, pal, pat);
+  BODY_LMAX = (fitKey && FIT_META.lmax && FIT_META.lmax[kind + '-' + fitKey]) || 0;
+  const save = new Uint8ClampedArray(d); recolor(ctx, PET_CW, PET_CH, kind, pal, pat); BODY_LMAX = 0;
   const n = ctx.getImageData(0, 0, PET_CW, PET_CH); for (let p = 0; p < keep.length; p++) if (keep[p]) { const i = p * 4; n.data[i] = save[i]; n.data[i + 1] = save[i + 1]; n.data[i + 2] = save[i + 2]; }
   ctx.putImageData(n, 0, 0);
 }

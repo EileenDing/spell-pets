@@ -2414,6 +2414,8 @@ const SHOP = [
    ['vinesash','Vine Explorer Sash',16],['spikecape','T-Rex Spike Cape',22],['scalecollar','Scale Collar',16],['feathercape','Rainbow Feather Cape',24],['moonreadercap','Moon Reader Cap',16],
    ['citrusrobe','Citrus Bath Robe',20],['orangehead','Orange Headpiece',14],['lotushat','Lotus Leaf Hat',16],['checkscarf','Blue Check Scarf',12],['swimring','Swim Ring',14],['crossbag','Tan Crossbody Bag',14]]
    .map(([k,n,p])=>({id:'look-'+k, cat:'clothes', slot:'look', key:k, name:n, price:p})),
+ // Christmas looks (Dec 2026): never sold, only dropped by the weekend boss (boss.js)
+ ...[['santa','Santa Suit',30],['elf','Elf Outfit',30],['reindeer','Reindeer Cape',30]].map(([k,n,p])=>({id:'look-'+k, cat:'clothes', slot:'look', key:k, name:n, price:p, drop:1})),
  ...POTIONS.map(([k, name, , , , price]) => ({id:'food-'+k, cat:'food', key:k, name, price})),
  ...FOOD_LIST.map(([k, name, price]) => ({id:'food-'+k, cat:'food', key:k, name, price})),
  {id:'home-cottage', cat:'shelter', key:'cottage', name:'Log Cabin', price:60},
