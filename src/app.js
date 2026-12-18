@@ -398,6 +398,7 @@ function takeRemote(id, d) {
   if ((d.savedAt || 0) > localAt && d.json) {
     lsSet(lsKey(id), d.json); prof.savedAt = d.savedAt;
     if (PROFILE && PROFILE.id === id && !P) { S = migrate(JSON.parse(d.json)); PROFILE.name = d.name; PROFILE.test = !!d.test; testGrant(); if (currentScreen !== 'who') route(currentScreen); }
+    else if (PROFILE && !P && currentScreen === 'home' && typeof renderTeamGoal === 'function') renderTeamGoal();   // a brother's words move the team goal
   }
 }
 async function initCloud() {
@@ -651,9 +652,9 @@ function route(name) {
   if (name === 'who') $('#whoBack').hidden = !PROFILE;
   if (name !== 'deco' && DECO.trial) endTrial(false);        // leaving the room shop takes off anything only tried on
   if (name !== 'shop') TRY = null;
-  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
+  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
   renderHud();
-  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit();
+  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl();
   window.scrollTo(0, 0);
 }
 function renderHud() {
@@ -729,6 +730,7 @@ function renderHome() {
     : 'Crack! Crack! A tiny beak&hellip; or a paw? Your new friend is almost here!';
   renderChallenges();
   $('#bookCount').textContent = Object.keys(S.mistakes).length || '';
+  renderTeamGoal(); renderCollButton();
   $('#rate').value = String(S.rate); $('#sound').checked = !!S.sound;
 }
 
@@ -1128,7 +1130,7 @@ function finishSession() {
     ? `<p class="pday">${icon('star', 'pstar')} Perfect day so far: all ${S.pday.n} new word${S.pday.n === 1 ? '' : 's'} right! Keep it up for a ${coinAmt(PERFECT_BONUS)} bonus next time.</p>`
     : wasPerfect ? `<p class="pday miss">A new word was missed, so there is no perfect-day bonus today. Try again tomorrow!</p>` : '';
   const sres = noteStreak(P.mode === 'lab' || P.mode === 'labx' ? 'lab' : P.mode === 'chal' ? 'chal' : 'en'), firstToday = sres === 'new' || sres === 'thawed';
-  S.coins += earned; S.earned += earned; S.sessions++;
+  S.coins += earned; S.earned += earned; S.sessions++; noteWeekWords(right);
   notePetDay(pet0); addBond(pet0, P.items.filter(it => P.res[it.id].every(v => v === true)).length);
   { const cy = eggSessions() % EGG_CYCLE, msg = { [EGG_FIND]: 'You found a mystery egg! Look in your nest on the home screen.', [EGG_WIGGLE]: 'Your mystery egg started to wiggle!', [EGG_CRACK]: 'Crack! Your egg is cracking. It will hatch very soon!' }[cy];
     if (msg && S.pets.length < PET_ORDER.length) setTimeout(() => toast(msg), 1200); }
@@ -1378,7 +1380,7 @@ function boot() {
   $('#chalBody').addEventListener('change', e => { if (e.target.id === 'zhVoicePick') { S.zhVoice = e.target.value; save(); ZHVOICE = zhVoices().find(v => v.name === S.zhVoice) || ZHVOICE; zhVoiceDemo(); } });
   $('#roomBack').addEventListener('click', () => route('town'));
   $('#shopFor').addEventListener('click', e => { const b = e.target.closest('[data-shoppet]'); if (b) { shopPet = +b.dataset.shoppet; renderShop(); } });
-  $('#goBook').addEventListener('click', () => route('book'));
+  $('#goBook').addEventListener('click', () => route('book')); initColl();
   $('#sceneHome').addEventListener('click', () => openRoom(S.active));
   document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => route('home')));
   $('#shopTabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { shopTab = b.dataset.t; renderShop(); } });

@@ -209,7 +209,7 @@ function surfaceFrac(k) {
   if (k in SURF_CACHE) return SURF_CACHE[k];
   const F = FURN[k]; let f = null;
   const win = /win$|window|porthole/i.test(k + ' ' + F.name);
-  const host = !isStackable(k) && F.place !== 'rug' && F.place !== 'ceil' && (win || F.group === 'tables' || F.group === 'beds' || ['fireplace', 'toychest', 'woodstove'].includes(k));
+  const host = !isStackable(k) && F.place !== 'rug' && F.place !== 'ceil' && (win || F.group === 'tables' || F.group === 'beds' || ['fireplace', 'xfireplace', 'toychest', 'woodstove'].includes(k));
   const d = host && hitData(k);
   if (d) {
     const W = d.width, H = d.height, rowFill = y => { let n = 0; for (let x = 0; x < W; x++) if (d.data[(y * W + x) * 4 + 3] > 120) n++; return n / W; };
@@ -556,7 +556,7 @@ function renderShop() {
     const tp = S.pets[shopPet];
     h = note('A whole finished room in one go. Every piece can be moved in Decorate, and you can switch sets there any time.') + `<div class="shopgrid wide">${ROOM_SETS.map(st => {
       const p = setPrice(st);
-      return `<div class="card set"><div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : st.pieces + ' pieces + wallpaper + floor'}</span>
+      return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : st.pieces + ' pieces + wallpaper + floor'}</span>
         ${tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
   } else {
     const forKind = (S.pets[shopPet] || me || {}).kind;

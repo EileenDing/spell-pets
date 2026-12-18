@@ -308,7 +308,7 @@ function finishZh() {
   const p = ZH_PARTS[P.zhPart]; z.done[p.id + '-' + P.zhIdx] = 1;
   const sres = noteStreak('zh'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins = Math.round((S.coins + earned) * 10) / 10; S.earned = Math.round((S.earned + earned) * 10) / 10;
-  notePetDay(pet0); addBond(pet0, right);
+  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right);
   save(); renderHud(); SFX.coin(); if (firstToday) setTimeout(SFX.fanfare, 250);
   $('#roundLabel').textContent = '成绩'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   const partNow = zhPartDone(p);

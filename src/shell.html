@@ -115,6 +115,8 @@ p { margin: 0; }
 @media (max-width: 600px) { .enparts { grid-template-columns: 1fr; } .enhead img { height: 77px; width: auto; } }
 @media (max-width: 600px) { .chals { grid-template-columns: 1fr; } }
 .card.ltd { position: relative; background: #f6f0ff; }
+.card.set { position: relative; }
+.newtag { position: absolute; top: 6px; left: 6px; background: #c8323c; color: #fff; font-size: 12px; font-weight: 700; padding: 1px 6px; letter-spacing: .06em; text-transform: uppercase; z-index: 1; }
 .ltdtag { position: absolute; top: 6px; left: 6px; background: #9b5de5; color: #fff; font-size: 12px; font-weight: 700; padding: 1px 6px; letter-spacing: .06em; text-transform: uppercase; z-index: 1; }
 .prev.shadow { filter: brightness(0) opacity(.55); }
 .ltdshow { display: flex; align-items: center; justify-content: center; gap: 12px; }
@@ -508,6 +510,30 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .btn.opt.zh { font-size: 34px; }
 .round-label.zh { font-size: 20px; }
 @media (max-width: 440px) { .hf-nav button { font-size: 11px; padding: 4px 1px; } } @media (max-width: 370px) { .hf-nav button { font-size: 9px; } }
+
+/* team goal + collection book (Dec 2026) */
+.tgbar { position: relative; height: 30px; background: #efe3c8; border: 3px solid var(--ink); overflow: hidden; }
+.tgbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#7fd36b, #4caf50); transition: width .6s; }
+.tgbar.done i { background: linear-gradient(#ffe066, #f4b400); }
+.tgbar span { position: relative; display: block; line-height: 24px; text-align: center; font-size: 15px; }
+.tgwho { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.tgchip { border: 2px solid var(--ink); padding: 1px 8px; background: #fff8e8; font-size: 14px; }
+.tgchip.me { background: #e5f6df; }
+.collgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.collgrid.wide { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.collcard { border: 2px solid var(--ink); background: var(--panel); padding: 6px; display: grid; gap: 4px; justify-items: center; text-align: center; font-size: 13px; }
+.collcard .prevbox { width: 100%; height: 86px; display: flex; align-items: center; justify-content: center; position: relative; }
+.collcard .prevbox.tall { height: 110px; }
+.collcard .prevbox img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.collcard .prevbox img.onpet, .collcard .prevbox img.wear { position: absolute; }
+.collcard .prevbox img.wear { display: none; }
+.collcard .swatch { width: 80px; height: 70px; background-size: 48px; border: 2px solid var(--ink); }
+.collcard.no { background: #ece6da; color: #8a8073; }
+.collcard.no img { filter: brightness(0) opacity(.2); }
+.collgrid.ghost .collcard.no img { filter: grayscale(1) opacity(.45); }
+.collcard.no .swatch { filter: grayscale(1) brightness(.6) opacity(.35); }
+.colltop .tgbar i { background: linear-gradient(#b48cf0, #8a5ce0); }
+#collTabs .tab small { opacity: .75; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -543,8 +569,9 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
       <div class="petline"><div><div class="petname" id="homePetName"></div><div class="petkind" id="homePetKind"></div></div>
         <div class="meter"><span>Health</span><div class="bar"><i id="homeFull"></i></div><span id="homeFullNum"></span></div></div>
       <p class="note" id="playNote"></p>
-      <div><button class="btn" id="goBook">Mistake notebook <b id="bookCount"></b></button></div>
+      <div class="row"><button class="btn" id="goBook">Mistake notebook <b id="bookCount"></b></button> <button class="btn" id="goColl">Collection book <b id="collCount"></b></button></div>
     </div>
+    <div class="panel teampanel" id="teamPanel" hidden></div>
     <div class="panel"><h2>Daily streak</h2><div class="weekrow" id="week"></div><p id="streakNote"></p></div>
     <div class="panel" id="eggPanel"><h2>Mystery egg</h2><div class="eggrow"><img class="pxi egg" id="eggImg" alt=""><p id="eggNote"></p></div></div>
     <div class="panel"><h2>Challenges</h2><div class="chals" id="challenges"></div></div>
@@ -621,6 +648,12 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
   <section id="scr-chal" class="wrap" hidden>
     <div class="screenhead"><button class="btn small" data-back>Back</button><h1 id="chalTitle">Challenge</h1><span></span></div>
     <div id="chalBody" class="wrap"></div>
+  </section>
+
+  <section id="scr-coll" class="wrap" hidden>
+    <div class="screenhead"><button class="btn small" data-back>Back</button><h1>Collection book</h1><span></span></div>
+    <div class="tabs" id="collTabs"></div>
+    <div id="collBody" class="wrap"></div>
   </section>
 
   <section id="scr-book" class="wrap" hidden>
