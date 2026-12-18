@@ -41,7 +41,7 @@ async function refreshFriendsFromCloud(force) {
     const snap = await cloudDb.collection('profiles').get();
     snap.docs.forEach(doc => { if (doc.id !== TEST_ID) takeRemote(doc.id, doc.data()); });
     storeProfiles(); friendsFetchedAt = Date.now();
-    if (currentScreen === 'friends') renderFriends(); else if (currentScreen === 'town' && TOWN_OF) renderTown(); else if (currentScreen === 'home') { refreshFriendsBadge(); renderTeamGoal(); }
+    if (currentScreen === 'friends') renderFriends(); else if (currentScreen === 'town' && TOWN_OF) renderTown(); else if (currentScreen === 'home') { refreshFriendsBadge(); renderTeamGoal(); renderBossPanel(); }
   } catch (e) { console.warn('friends refresh', e); }
   friendsFetching = false;
 }
