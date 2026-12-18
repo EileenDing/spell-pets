@@ -84,6 +84,10 @@ FURN_LIST.forEach(f => { if (f[3]) f[3] = Math.round(f[3] * FURN_PRICE_UP); });
   FURN_LIST.forEach(f => { if (!f[8] || f[3]) return; const q = fit[f[2]]; if (!q) return;
     f[3] = Math.round(Math.max(q.lo, Math.min(q.hi, q.mp + q.sl * (f[5] - q.ms))) * 1.1); });
 })();
+// Christmas things come only from lucky boxes (goals.js), never from the shop
+const BOX_SETS = ['xmas'];
+FURN_LIST.forEach(f => { if (f[8] && f[8].some(x => BOX_SETS.includes(x))) f[3] = 0; });
+const isBoxW = k => BOX_SETS.includes(k);                     // the box sets' own wallpaper and floor share the set's key
 const FURN = {}; FURN_LIST.forEach(([k, name, group, price, place, size, x, y, set]) => { FURN[k] = { k, name, group, price, place, size, x, y, set }; });
 const FURN_GROUPS = [['beds', 'Beds & seats'], ['tables', 'Tables & storage'], ['lights', 'Lights & walls'], ['rugs', 'Rugs & windows'], ['plants', 'Plants & play'], ['cosy', 'Cosy details']];
 const WALLPAPERS = [['leafy', 'Leafy Cream', 0], ['cream', 'Cream', 12], ['sagestripe', 'Sage Stripe', 15], ['tinyblooms', 'Tiny Blooms', 15], ['forestleaves', 'Forest Leaves', 15], ['bluegingham', 'Blue Gingham', 15],
@@ -494,7 +498,7 @@ function furnCards(groups) {
     `<div class="card ${ownsF(k) ? 'owned' : ''}"><div class="prevbox"><img class="prev furn" src="${imgSrc('it-' + k)}" alt=""></div><b>${esc(name)}</b>${priceBtn(`data-buy="f:${k}"`, price, ownsF(k), '', 'f:' + k)}</div>`).join('')}</div>`).join('');
 }
 function swatchCards(list, kind) {
-  return `<div class="shopgrid">${list.filter(x => x.price > 0).map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k);
+  return `<div class="shopgrid">${list.filter(x => x.price > 0 && (!isBoxW(x.k) || (kind === 'w' ? ownsW(x.k) : ownsFl(x.k)))).map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k);
     return `<div class="card ${own ? 'owned' : ''}"><div class="prevbox swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + x.k)})"></div><b>${esc(x.name)}</b>${priceBtn(`data-buy="${kind}:${x.k}"`, x.price, own, '', kind + ':' + x.k)}</div>`; }).join('')}</div>`;
 }
 // ---- the dressing room: clothes, costumes and skins are tried on the chosen pet before buying ----
@@ -556,8 +560,8 @@ function renderShop() {
     const tp = S.pets[shopPet];
     h = note('A whole finished room in one go. Every piece can be moved in Decorate, and you can switch sets there any time.') + `<div class="shopgrid wide">${ROOM_SETS.map(st => {
       const p = setPrice(st);
-      return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : st.pieces + ' pieces + wallpaper + floor'}</span>
-        ${tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
+      return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : BOX_SETS.includes(st.k) ? `Lucky box prize \u00b7 ${boxGot(st.k)} of ${st.pieces + 2} found` : st.pieces + ' pieces + wallpaper + floor'}</span>
+        ${tp && BOX_SETS.includes(st.k) && !S.owned['set-' + st.k] ? `<span class="muted small">Win all 16 pieces from lucky boxes (team goal) to get the whole room!</span>` : tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
   } else {
     const forKind = (S.pets[shopPet] || me || {}).kind;
     const items = SHOP.filter(i => i.cat === shopTab && !i.legacy && (!i.petKind || (shopTab === 'skins' ? i.petKind === forKind : S.pets.some(p => p.kind === i.petKind))));   // a pet's own skins show only under that pet
@@ -687,10 +691,10 @@ function renderDeco() {
   if (DECO.tab === 'sets') {
     h = ROOM_SETS.map(st => { const own = !!S.owned['set-' + st.k], on = room.scene === st.k, p = setPrice(st), can = S.coins >= p;
       const tr = trying('s', st.k);
-      return `<button class="decocard setcard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-set="${st.k}"><img src="${imgSrc('setprev-' + st.k)}" alt=""><b>${esc(st.name)}</b><em class="${own ? '' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : 'Try · $' + p}</em></button>`; }).join('');
+      return `<button class="decocard setcard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-set="${st.k}"><img src="${imgSrc('setprev-' + st.k)}" alt=""><b>${esc(st.name)}</b><em class="${own ? '' : BOX_SETS.includes(st.k) ? 'pricey' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : BOX_SETS.includes(st.k) ? `Lucky box \u00b7 ${boxGot(st.k)}/${st.pieces + 2}` : 'Try · $' + p}</em></button>`; }).join('');
   } else if (DECO.tab === 'walls' || DECO.tab === 'floors') {
     const list = DECO.tab === 'walls' ? WALLPAPERS : FLOORS, kind = DECO.tab === 'walls' ? 'w' : 'fl', cur = DECO.tab === 'walls' ? room.wall : room.floor;
-    h = list.map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k), on = cur === x.k, can = S.coins >= x.price;
+    h = list.filter(x => !isBoxW(x.k) || (kind === 'w' ? ownsW(x.k) : ownsFl(x.k))).map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k), on = cur === x.k, can = S.coins >= x.price;
       const tr = trying(kind, x.k);
       return `<button class="decocard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-${kind}="${x.k}"><span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + x.k)})"></span><b>${esc(x.name)}</b><em class="${own ? '' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : 'Try · $' + x.price}</em></button>`; }).join('');
   } else {
@@ -724,6 +728,7 @@ function decoClick(e) {
   if (b.dataset.t) { DECO.tab = b.dataset.t; return renderDeco(); }
   // trying something on: an unbought thing goes in for a look (tapping the same card again takes it off)
   const tk = b.dataset.f ? ['f', b.dataset.f, placedF(pet.room, b.dataset.f) < copiesF(b.dataset.f) || !FURN[b.dataset.f].price] : b.dataset.w ? ['w', b.dataset.w, ownsW(b.dataset.w)] : b.dataset.fl ? ['fl', b.dataset.fl, ownsFl(b.dataset.fl)] : b.dataset.set ? ['s', b.dataset.set, !!S.owned['set-' + b.dataset.set]] : null;
+  if (tk && !tk[2] && tk[0] === 's' && BOX_SETS.includes(tk[1])) { toast(`Open lucky boxes to collect all the Christmas things. You have ${boxGot(tk[1])} of ${ROOM_SETS.find(x => x.k === tk[1]).pieces + 2}!`); return; }
   if (tk && !tk[2]) { if (trying(tk[0], tk[1])) endTrial(false); else startTrial(pet, tk[0], tk[1]); renderDeco(); $('#sceneDeco').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (DECO.trial && (tk || ['decoAway', 'decoSetOff'].includes(b.id) || b.dataset.sell)) endTrial(false);
   if (b.id === 'decoFlip') { const it = pet.room.items[DECO.sel]; if (it) { it.f = it.f ? 0 : 1; useRoom(pet.room); ridersOf(pet.room, it).forEach(r => { r.x = 2 * it.x - r.x; clampItem(r); }); save(); SFX.tap(); } return; }   // things on top flip with it

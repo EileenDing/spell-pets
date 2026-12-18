@@ -3,11 +3,35 @@
 //   S.wk   { '<Monday>': n }  words (and Chinese characters) got right in every round, counted after each session
 //   S.wk0  the week counting started (that week is only part counted, so it never sets a goal)
 //   S.wkg  { w, g, by: { id: usual week }, at }  the goal for week w, fixed the first time anyone opens the game that week
-//   S.wkc  the last week this player opened the team chest;  S.wkWins  how many team chests so far
+//   S.wkc  the last week this player opened their lucky box;  S.wkWins  how many weeks the team reached the goal
+// Reaching the goal gives every player one lucky box: 4 Christmas things they don't have yet (the tree comes in the first one).
+// 16 things (14 pieces + wallpaper + floor) = 4 boxes; with the last one the whole Christmas Room is theirs.
+// When there is nothing left to find, a box holds coins instead.
 // The goal is the team's usual week: each player's average over their last (up to) 4 full counted weeks, added up.
 // Before a player has a full counted week, their usual week is worked out from everything they have learned so far
 // (spelling words right + Brainpower words right + Chinese characters learned) over the weeks since they started.
-const TEAM_PRIZE = 30, WK_KEEP = 16;
+const TEAM_PRIZE = 30, WK_KEEP = 16, BOX_N = 4, BOX_SET = 'xmas', BOX_FIRST = 'xmastree';
+// everything in a box set: its pieces (f:key), its wallpaper (w:key) and floor (fl:key)
+function boxThings(sk) { const st = ROOM_SETS.find(x => x.k === sk); if (!st) return [];
+  return [...new Set(st.items.map(i => 'f:' + i.k))].concat(['w:' + st.wall, 'fl:' + st.floor]); }
+function hasBoxThing(t) { const [kind, k] = t.split(':'); return kind === 'f' ? ownsF(k) : kind === 'w' ? ownsW(k) : ownsFl(k); }
+const boxGot = sk => boxThings(sk).filter(hasBoxThing).length;
+function boxThingInfo(t) { const [kind, k] = t.split(':');
+  if (kind === 'f') return { name: FURN[k].name, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="">` };
+  const x = (kind === 'w' ? WALLPAPERS : FLOORS).find(v => v.k === k);
+  return { name: x.name + (kind === 'w' ? ' wallpaper' : ' floor'), img: `<span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + k)})"></span>` }; }
+function openLuckyBox() {
+  const left = boxThings(BOX_SET).filter(t => !hasBoxThing(t));
+  if (!left.length) { S.coins += TEAM_PRIZE; S.earned += TEAM_PRIZE; return { coins: TEAM_PRIZE, got: [] }; }
+  const pick = shuffle(left.filter(t => t !== 'f:' + BOX_FIRST)); if (left.includes('f:' + BOX_FIRST)) pick.unshift('f:' + BOX_FIRST);
+  const got = pick.slice(0, BOX_N), pet = S.pets[S.active];
+  got.forEach(t => { const [kind, k] = t.split(':'); S.owned[kind + '-' + k] = 1;
+    if (kind === 'f' && pet) { pet.room = pet.room || defaultRoom(); placeItem(pet.room, k, true); } });
+  if (boxThings(BOX_SET).every(hasBoxThing)) {                // all found: the whole room is theirs (the pieces now come with the set)
+    S.owned['set-' + BOX_SET] = 1; boxThings(BOX_SET).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
+  }
+  return { coins: 0, got };
+}
 function noteWeekWords(n) {
   const w = weekOf(today()); S.wk = S.wk || {}; if (!S.wk0) S.wk0 = w;
   if (!n) return; S.wk[w] = (S.wk[w] || 0) + n;
@@ -61,14 +85,20 @@ function renderTeamGoal() {
   box.innerHTML = `<h2>${T.got.length > 1 ? 'Team goal this week' : 'My goal this week'}</h2>
     <div class="tgbar ${done ? 'done' : ''}"><i style="width:${pct}%"></i><span><b>${T.total}</b> of <b>${T.g}</b> words</span></div>
     <div class="tgwho">${T.got.map(x => `<span class="tgchip ${x.id === PROFILE.id ? 'me' : ''}"><b>${esc(x.name)}</b> ${x.n}</span>`).join('')}</div>
-    ${done ? (opened ? `<p class="good">Goal reached! You opened this week's team chest. A new goal starts on Monday.</p>`
-        : `<p class="good">You did it together! Everyone on the team gets a chest.</p><button class="btn go big" id="teamChest">${icon('coin', 'coin')} Open the team chest</button>`)
-      : `<p class="note">${T.g - T.total} more word${T.g - T.total === 1 ? '' : 's'} to go${T.got.length > 1 ? ', all together' : ''}. ${daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left.` : 'Last day!'} Reach it and everyone gets a ${coinAmt(TEAM_PRIZE)} chest.</p>`}
+    ${done ? (opened ? `<p class="good">Goal reached! You opened this week's lucky box. A new goal starts on Monday.</p>`
+        : `<p class="good">You did it together! Everyone on the team gets a lucky box.</p><button class="btn go big luckybtn" id="teamChest"><img src="${imgSrc('it-wrappedgifts')}" alt=""> Open my lucky box</button>`)
+      : `<p class="note">${T.g - T.total} more word${T.g - T.total === 1 ? '' : 's'} to go${T.got.length > 1 ? ', all together' : ''}. ${daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left.` : 'Last day!'} Reach it and everyone gets a lucky box${boxGot(BOX_SET) < boxThings(BOX_SET).length ? ` with ${BOX_N} Christmas surprises` : ''}!</p>`}
+    ${boxThings(BOX_SET).length ? `<p class="small">\ud83c\udf84 Christmas collection: <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole Christmas Room is yours!' : ''}</p>` : ''}
     <p class="muted small">Every word or Chinese character you get right in all rounds counts. The goal is your team's usual week${usual.length ? ` (${usual.join(', ')})` : ''}${T.part ? `, cut down to the last ${T.part} days because counting started this week` : ''}.</p>`;
   const b = $('#teamChest'); if (b) b.addEventListener('click', () => {
-    if (S.wkc === T.W) return; S.wkc = T.W; S.wkWins = (S.wkWins || 0) + 1; S.coins += TEAM_PRIZE; S.earned += TEAM_PRIZE;
-    save(); renderHud(); SFX.coin(); setTimeout(SFX.fanfare, 200);
-    openModal(`<h2 class="mtitle">Team chest!</h2><p class="msub">You and your team reached ${T.g} words this week. Here is ${coinAmt(TEAM_PRIZE)} for you!</p><p class="center muted small">Team chests opened: ${S.wkWins}</p><button class="btn big go" id="tcOk">Yay!</button>`);
+    if (S.wkc === T.W) return; S.wkc = T.W; S.wkWins = (S.wkWins || 0) + 1;
+    const r = openLuckyBox(); save(); renderHud(); SFX.coin(); setTimeout(SFX.fanfare, 200);
+    const n = boxGot(BOX_SET), all = boxThings(BOX_SET).length, whole = !!S.owned['set-' + BOX_SET];
+    openModal(`<h2 class="mtitle">Lucky box!</h2>${r.got.length ? `<p class="msub">You and your team reached ${T.g} words this week. Look what was inside:</p>
+      <div class="boxgot">${r.got.map((t, i) => { const x = boxThingInfo(t); return `<figure style="animation-delay:${0.25 + i * 0.45}s">${x.img}<figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>
+      <p class="center">\ud83c\udf84 Christmas collection: <b>${n} of ${all}</b></p>
+      <p class="center muted small">${whole ? 'You found everything! The whole Christmas Room is yours: put it on in Decorate.' : 'The new furniture is in your home now. Wallpaper and floors wait in Decorate.'}</p>`
+      : `<p class="msub">You and your team reached ${T.g} words this week. Here is ${coinAmt(r.coins)} for you!</p>`}<button class="btn big go" id="tcOk">Yay!</button>`);
     $('#tcOk').addEventListener('click', () => closeModal(true)); renderTeamGoal();
   });
 }

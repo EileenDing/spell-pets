@@ -534,6 +534,12 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .collcard.no .swatch { filter: grayscale(1) brightness(.6) opacity(.35); }
 .colltop .tgbar i { background: linear-gradient(#b48cf0, #8a5ce0); }
 #collTabs .tab small { opacity: .75; }
+.boxgot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; }
+.boxgot figure { margin: 0; width: 110px; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px; opacity: 0; transform: scale(.3) rotate(-8deg); animation: boxpop .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+.boxgot figure img { height: 80px; max-width: 106px; object-fit: contain; }
+.boxgot .swatch { width: 80px; height: 70px; background-size: 48px; border: 2px solid var(--ink); }
+@keyframes boxpop { to { opacity: 1; transform: none; } }
+.luckybtn img { height: 34px; vertical-align: middle; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>

@@ -604,6 +604,12 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .collcard.no .swatch { filter: grayscale(1) brightness(.6) opacity(.35); }
 .colltop .tgbar i { background: linear-gradient(#b48cf0, #8a5ce0); }
 #collTabs .tab small { opacity: .75; }
+.boxgot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; }
+.boxgot figure { margin: 0; width: 110px; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 13px; opacity: 0; transform: scale(.3) rotate(-8deg); animation: boxpop .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+.boxgot figure img { height: 80px; max-width: 106px; object-fit: contain; }
+.boxgot .swatch { width: 80px; height: 70px; background-size: 48px; border: 2px solid var(--ink); }
+@keyframes boxpop { to { opacity: 1; transform: none; } }
+.luckybtn img { height: 34px; vertical-align: middle; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -10372,6 +10378,10 @@ FURN_LIST.forEach(f => { if (f[3]) f[3] = Math.round(f[3] * FURN_PRICE_UP); });
   FURN_LIST.forEach(f => { if (!f[8] || f[3]) return; const q = fit[f[2]]; if (!q) return;
     f[3] = Math.round(Math.max(q.lo, Math.min(q.hi, q.mp + q.sl * (f[5] - q.ms))) * 1.1); });
 })();
+// Christmas things come only from lucky boxes (goals.js), never from the shop
+const BOX_SETS = ['xmas'];
+FURN_LIST.forEach(f => { if (f[8] && f[8].some(x => BOX_SETS.includes(x))) f[3] = 0; });
+const isBoxW = k => BOX_SETS.includes(k);                     // the box sets' own wallpaper and floor share the set's key
 const FURN = {}; FURN_LIST.forEach(([k, name, group, price, place, size, x, y, set]) => { FURN[k] = { k, name, group, price, place, size, x, y, set }; });
 const FURN_GROUPS = [['beds', 'Beds & seats'], ['tables', 'Tables & storage'], ['lights', 'Lights & walls'], ['rugs', 'Rugs & windows'], ['plants', 'Plants & play'], ['cosy', 'Cosy details']];
 const WALLPAPERS = [['leafy', 'Leafy Cream', 0], ['cream', 'Cream', 12], ['sagestripe', 'Sage Stripe', 15], ['tinyblooms', 'Tiny Blooms', 15], ['forestleaves', 'Forest Leaves', 15], ['bluegingham', 'Blue Gingham', 15],
@@ -10782,7 +10792,7 @@ function furnCards(groups) {
     `<div class="card ${ownsF(k) ? 'owned' : ''}"><div class="prevbox"><img class="prev furn" src="${imgSrc('it-' + k)}" alt=""></div><b>${esc(name)}</b>${priceBtn(`data-buy="f:${k}"`, price, ownsF(k), '', 'f:' + k)}</div>`).join('')}</div>`).join('');
 }
 function swatchCards(list, kind) {
-  return `<div class="shopgrid">${list.filter(x => x.price > 0).map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k);
+  return `<div class="shopgrid">${list.filter(x => x.price > 0 && (!isBoxW(x.k) || (kind === 'w' ? ownsW(x.k) : ownsFl(x.k)))).map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k);
     return `<div class="card ${own ? 'owned' : ''}"><div class="prevbox swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + x.k)})"></div><b>${esc(x.name)}</b>${priceBtn(`data-buy="${kind}:${x.k}"`, x.price, own, '', kind + ':' + x.k)}</div>`; }).join('')}</div>`;
 }
 // ---- the dressing room: clothes, costumes and skins are tried on the chosen pet before buying ----
@@ -10844,8 +10854,8 @@ function renderShop() {
     const tp = S.pets[shopPet];
     h = note('A whole finished room in one go. Every piece can be moved in Decorate, and you can switch sets there any time.') + `<div class="shopgrid wide">${ROOM_SETS.map(st => {
       const p = setPrice(st);
-      return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : st.pieces + ' pieces + wallpaper + floor'}</span>
-        ${tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
+      return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : BOX_SETS.includes(st.k) ? `Lucky box prize \u00b7 ${boxGot(st.k)} of ${st.pieces + 2} found` : st.pieces + ' pieces + wallpaper + floor'}</span>
+        ${tp && BOX_SETS.includes(st.k) && !S.owned['set-' + st.k] ? `<span class="muted small">Win all 16 pieces from lucky boxes (team goal) to get the whole room!</span>` : tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
   } else {
     const forKind = (S.pets[shopPet] || me || {}).kind;
     const items = SHOP.filter(i => i.cat === shopTab && !i.legacy && (!i.petKind || (shopTab === 'skins' ? i.petKind === forKind : S.pets.some(p => p.kind === i.petKind))));   // a pet's own skins show only under that pet
@@ -10975,10 +10985,10 @@ function renderDeco() {
   if (DECO.tab === 'sets') {
     h = ROOM_SETS.map(st => { const own = !!S.owned['set-' + st.k], on = room.scene === st.k, p = setPrice(st), can = S.coins >= p;
       const tr = trying('s', st.k);
-      return `<button class="decocard setcard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-set="${st.k}"><img src="${imgSrc('setprev-' + st.k)}" alt=""><b>${esc(st.name)}</b><em class="${own ? '' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : 'Try · $' + p}</em></button>`; }).join('');
+      return `<button class="decocard setcard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-set="${st.k}"><img src="${imgSrc('setprev-' + st.k)}" alt=""><b>${esc(st.name)}</b><em class="${own ? '' : BOX_SETS.includes(st.k) ? 'pricey' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : BOX_SETS.includes(st.k) ? `Lucky box \u00b7 ${boxGot(st.k)}/${st.pieces + 2}` : 'Try · $' + p}</em></button>`; }).join('');
   } else if (DECO.tab === 'walls' || DECO.tab === 'floors') {
     const list = DECO.tab === 'walls' ? WALLPAPERS : FLOORS, kind = DECO.tab === 'walls' ? 'w' : 'fl', cur = DECO.tab === 'walls' ? room.wall : room.floor;
-    h = list.map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k), on = cur === x.k, can = S.coins >= x.price;
+    h = list.filter(x => !isBoxW(x.k) || (kind === 'w' ? ownsW(x.k) : ownsFl(x.k))).map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k), on = cur === x.k, can = S.coins >= x.price;
       const tr = trying(kind, x.k);
       return `<button class="decocard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-${kind}="${x.k}"><span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + x.k)})"></span><b>${esc(x.name)}</b><em class="${own ? '' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : 'Try · $' + x.price}</em></button>`; }).join('');
   } else {
@@ -11012,6 +11022,7 @@ function decoClick(e) {
   if (b.dataset.t) { DECO.tab = b.dataset.t; return renderDeco(); }
   // trying something on: an unbought thing goes in for a look (tapping the same card again takes it off)
   const tk = b.dataset.f ? ['f', b.dataset.f, placedF(pet.room, b.dataset.f) < copiesF(b.dataset.f) || !FURN[b.dataset.f].price] : b.dataset.w ? ['w', b.dataset.w, ownsW(b.dataset.w)] : b.dataset.fl ? ['fl', b.dataset.fl, ownsFl(b.dataset.fl)] : b.dataset.set ? ['s', b.dataset.set, !!S.owned['set-' + b.dataset.set]] : null;
+  if (tk && !tk[2] && tk[0] === 's' && BOX_SETS.includes(tk[1])) { toast(`Open lucky boxes to collect all the Christmas things. You have ${boxGot(tk[1])} of ${ROOM_SETS.find(x => x.k === tk[1]).pieces + 2}!`); return; }
   if (tk && !tk[2]) { if (trying(tk[0], tk[1])) endTrial(false); else startTrial(pet, tk[0], tk[1]); renderDeco(); $('#sceneDeco').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (DECO.trial && (tk || ['decoAway', 'decoSetOff'].includes(b.id) || b.dataset.sell)) endTrial(false);
   if (b.id === 'decoFlip') { const it = pet.room.items[DECO.sel]; if (it) { it.f = it.f ? 0 : 1; useRoom(pet.room); ridersOf(pet.room, it).forEach(r => { r.x = 2 * it.x - r.x; clampItem(r); }); save(); SFX.tap(); } return; }   // things on top flip with it
@@ -12943,11 +12954,35 @@ function drawHearts(c, t, until, spots) {
 //   S.wk   { '<Monday>': n }  words (and Chinese characters) got right in every round, counted after each session
 //   S.wk0  the week counting started (that week is only part counted, so it never sets a goal)
 //   S.wkg  { w, g, by: { id: usual week }, at }  the goal for week w, fixed the first time anyone opens the game that week
-//   S.wkc  the last week this player opened the team chest;  S.wkWins  how many team chests so far
+//   S.wkc  the last week this player opened their lucky box;  S.wkWins  how many weeks the team reached the goal
+// Reaching the goal gives every player one lucky box: 4 Christmas things they don't have yet (the tree comes in the first one).
+// 16 things (14 pieces + wallpaper + floor) = 4 boxes; with the last one the whole Christmas Room is theirs.
+// When there is nothing left to find, a box holds coins instead.
 // The goal is the team's usual week: each player's average over their last (up to) 4 full counted weeks, added up.
 // Before a player has a full counted week, their usual week is worked out from everything they have learned so far
 // (spelling words right + Brainpower words right + Chinese characters learned) over the weeks since they started.
-const TEAM_PRIZE = 30, WK_KEEP = 16;
+const TEAM_PRIZE = 30, WK_KEEP = 16, BOX_N = 4, BOX_SET = 'xmas', BOX_FIRST = 'xmastree';
+// everything in a box set: its pieces (f:key), its wallpaper (w:key) and floor (fl:key)
+function boxThings(sk) { const st = ROOM_SETS.find(x => x.k === sk); if (!st) return [];
+  return [...new Set(st.items.map(i => 'f:' + i.k))].concat(['w:' + st.wall, 'fl:' + st.floor]); }
+function hasBoxThing(t) { const [kind, k] = t.split(':'); return kind === 'f' ? ownsF(k) : kind === 'w' ? ownsW(k) : ownsFl(k); }
+const boxGot = sk => boxThings(sk).filter(hasBoxThing).length;
+function boxThingInfo(t) { const [kind, k] = t.split(':');
+  if (kind === 'f') return { name: FURN[k].name, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="">` };
+  const x = (kind === 'w' ? WALLPAPERS : FLOORS).find(v => v.k === k);
+  return { name: x.name + (kind === 'w' ? ' wallpaper' : ' floor'), img: `<span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + k)})"></span>` }; }
+function openLuckyBox() {
+  const left = boxThings(BOX_SET).filter(t => !hasBoxThing(t));
+  if (!left.length) { S.coins += TEAM_PRIZE; S.earned += TEAM_PRIZE; return { coins: TEAM_PRIZE, got: [] }; }
+  const pick = shuffle(left.filter(t => t !== 'f:' + BOX_FIRST)); if (left.includes('f:' + BOX_FIRST)) pick.unshift('f:' + BOX_FIRST);
+  const got = pick.slice(0, BOX_N), pet = S.pets[S.active];
+  got.forEach(t => { const [kind, k] = t.split(':'); S.owned[kind + '-' + k] = 1;
+    if (kind === 'f' && pet) { pet.room = pet.room || defaultRoom(); placeItem(pet.room, k, true); } });
+  if (boxThings(BOX_SET).every(hasBoxThing)) {                // all found: the whole room is theirs (the pieces now come with the set)
+    S.owned['set-' + BOX_SET] = 1; boxThings(BOX_SET).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
+  }
+  return { coins: 0, got };
+}
 function noteWeekWords(n) {
   const w = weekOf(today()); S.wk = S.wk || {}; if (!S.wk0) S.wk0 = w;
   if (!n) return; S.wk[w] = (S.wk[w] || 0) + n;
@@ -13001,14 +13036,20 @@ function renderTeamGoal() {
   box.innerHTML = `<h2>${T.got.length > 1 ? 'Team goal this week' : 'My goal this week'}</h2>
     <div class="tgbar ${done ? 'done' : ''}"><i style="width:${pct}%"></i><span><b>${T.total}</b> of <b>${T.g}</b> words</span></div>
     <div class="tgwho">${T.got.map(x => `<span class="tgchip ${x.id === PROFILE.id ? 'me' : ''}"><b>${esc(x.name)}</b> ${x.n}</span>`).join('')}</div>
-    ${done ? (opened ? `<p class="good">Goal reached! You opened this week's team chest. A new goal starts on Monday.</p>`
-        : `<p class="good">You did it together! Everyone on the team gets a chest.</p><button class="btn go big" id="teamChest">${icon('coin', 'coin')} Open the team chest</button>`)
-      : `<p class="note">${T.g - T.total} more word${T.g - T.total === 1 ? '' : 's'} to go${T.got.length > 1 ? ', all together' : ''}. ${daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left.` : 'Last day!'} Reach it and everyone gets a ${coinAmt(TEAM_PRIZE)} chest.</p>`}
+    ${done ? (opened ? `<p class="good">Goal reached! You opened this week's lucky box. A new goal starts on Monday.</p>`
+        : `<p class="good">You did it together! Everyone on the team gets a lucky box.</p><button class="btn go big luckybtn" id="teamChest"><img src="${imgSrc('it-wrappedgifts')}" alt=""> Open my lucky box</button>`)
+      : `<p class="note">${T.g - T.total} more word${T.g - T.total === 1 ? '' : 's'} to go${T.got.length > 1 ? ', all together' : ''}. ${daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left.` : 'Last day!'} Reach it and everyone gets a lucky box${boxGot(BOX_SET) < boxThings(BOX_SET).length ? ` with ${BOX_N} Christmas surprises` : ''}!</p>`}
+    ${boxThings(BOX_SET).length ? `<p class="small">\ud83c\udf84 Christmas collection: <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole Christmas Room is yours!' : ''}</p>` : ''}
     <p class="muted small">Every word or Chinese character you get right in all rounds counts. The goal is your team's usual week${usual.length ? ` (${usual.join(', ')})` : ''}${T.part ? `, cut down to the last ${T.part} days because counting started this week` : ''}.</p>`;
   const b = $('#teamChest'); if (b) b.addEventListener('click', () => {
-    if (S.wkc === T.W) return; S.wkc = T.W; S.wkWins = (S.wkWins || 0) + 1; S.coins += TEAM_PRIZE; S.earned += TEAM_PRIZE;
-    save(); renderHud(); SFX.coin(); setTimeout(SFX.fanfare, 200);
-    openModal(`<h2 class="mtitle">Team chest!</h2><p class="msub">You and your team reached ${T.g} words this week. Here is ${coinAmt(TEAM_PRIZE)} for you!</p><p class="center muted small">Team chests opened: ${S.wkWins}</p><button class="btn big go" id="tcOk">Yay!</button>`);
+    if (S.wkc === T.W) return; S.wkc = T.W; S.wkWins = (S.wkWins || 0) + 1;
+    const r = openLuckyBox(); save(); renderHud(); SFX.coin(); setTimeout(SFX.fanfare, 200);
+    const n = boxGot(BOX_SET), all = boxThings(BOX_SET).length, whole = !!S.owned['set-' + BOX_SET];
+    openModal(`<h2 class="mtitle">Lucky box!</h2>${r.got.length ? `<p class="msub">You and your team reached ${T.g} words this week. Look what was inside:</p>
+      <div class="boxgot">${r.got.map((t, i) => { const x = boxThingInfo(t); return `<figure style="animation-delay:${0.25 + i * 0.45}s">${x.img}<figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>
+      <p class="center">\ud83c\udf84 Christmas collection: <b>${n} of ${all}</b></p>
+      <p class="center muted small">${whole ? 'You found everything! The whole Christmas Room is yours: put it on in Decorate.' : 'The new furniture is in your home now. Wallpaper and floors wait in Decorate.'}</p>`
+      : `<p class="msub">You and your team reached ${T.g} words this week. Here is ${coinAmt(r.coins)} for you!</p>`}<button class="btn big go" id="tcOk">Yay!</button>`);
     $('#tcOk').addEventListener('click', () => closeModal(true)); renderTeamGoal();
   });
 }
