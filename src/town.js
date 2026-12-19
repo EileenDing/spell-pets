@@ -1,87 +1,87 @@
-// ================= PET TOWN (painted map; one lot per kind of pet) =================
-const TOWN_W = 1536, TOWN_H = TOWN4.H;    // 4 x 4 lots (assets/v16/town4.py), shops along the bottom
-// lx/ly = centre of the lot's gate; x0..x1 = lot width; patch = grass that replaces the fence once a house is built; sign = the board beside the gate
-const LOTS = TOWN4.lots;
-const ROAD_Y = TOWN4.roads;              // the sandy road in front of each row of lots
-const V_ROADS = [464, 769, 1075];        // north-south roads between the lots
-const TOWN_SHOPS = [                      // painted buildings along the bottom
-  { id: 'skins', x0: 92, y0: 690, x1: 330, y1: 880, label: 'Pet Salon' },
-  { id: 'food', x0: 385, y0: 680, x1: 622, y1: 890, label: 'Food Shop' },
-  { id: 'clothes', x0: 925, y0: 680, x1: 1162, y1: 890, label: 'Clothes Shop' },
-  { id: 'shelter', x0: 1215, y0: 680, x1: 1478, y1: 890, label: 'Home Builder' }
-].map(b => ({ ...b, y0: b.y0 + TOWN4.shopDy, y1: b.y1 + TOWN4.shopDy }));
-// each lot's sign shows its animal as a brown silhouette, like the painted ones
-const SIGN_C = {};
-function signImg(kind) {
-  if (SIGN_C[kind]) return SIGN_C[kind]; const im = SPR['pet-' + kind]; if (!im) return null;
-  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
-  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#5b3a1f'; x.fillRect(0, 0, c.width, c.height);
-  return SIGN_C[kind] = c;
+// ================= PET TOWN (Dec 2026: one painted town that changes with the seasons) =================
+// One picture per season (assets/v23, packed to town/<season>.webp, loaded only when the map is shown).
+// Only your own house is in town now; the shops are on the shopping street at the bottom. The other places
+// (aquarium, station, amusement park, square, rest corner, riverside park, library, town tour) are "coming soon".
+const TOWN_W = 1536, TOWN_H = 1024;
+// ---- which picture: Christmas Dec 1 - Jan 14, then the four seasons by 立春 / 立夏 / 立秋 / 立冬 ----
+// The day of each "start of season" solar term, by the usual 21st-century formula [Y*D + C] - L (Y = year % 100,
+// D = 0.2422, L = leap days so far). Checked against 2026 and 2027 (Feb 4, May 5/6, Aug 7/8, Nov 7).
+function seasonStarts(y) {
+  const Y = y % 100, d = c => Math.floor(Y * 0.2422 + c), L = Math.floor(Y / 4);
+  const p = (m, day) => `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return { spring: p(2, d(3.87) - Math.floor((Y - 1) / 4)), summer: p(5, d(5.52) - L), autumn: p(8, d(7.5) - L), winter: p(11, d(7.438) - L) };
 }
-const lotOf = pet => LOTS[pet.kind];
+function townSeason(day = today()) {
+  const q = (location.search.match(/[?&]season=(\w+)/) || [])[1];      // ?season=spring to look at another season
+  if (q && TOWN_PICS[q]) return q;
+  const y = +day.slice(0, 4), md = day.slice(5);
+  if (md >= '12-01' || md < '01-15') return 'xmas';
+  const s = seasonStarts(y);
+  return day < s.spring ? 'winter' : day < s.summer ? 'spring' : day < s.autumn ? 'summer' : day < s.winter ? 'autumn' : 'winter';
+}
+const TOWN_PICS = { spring: 1, summer: 1, autumn: 1, winter: 1, xmas: 1 }, TOWN_IMG = {};
+function townPic(k) {
+  if (!TOWN_IMG[k]) { const im = new Image(); im.decoding = 'async'; im.src = 'town/' + k + '.webp'; TOWN_IMG[k] = im; }
+  const im = TOWN_IMG[k]; return im.complete && im.naturalWidth ? im : null;
+}
+// ---- the places you can tap (in picture pixels) ----
+const TOWN_SPOTS = [
+  { id: 'home', x0: 170, y0: 405, x1: 445, y1: 605, label: 'My House' },
+  { id: 'shop', tab: 'food', x0: 165, y0: 815, x1: 298, y1: 930, label: 'Food Shop', not: 'xmas' },   // at Christmas a snowman stands there
+  { id: 'shop', tab: 'food', x0: 300, y0: 815, x1: 407, y1: 930, label: 'Treat Café' },
+  { id: 'shop', tab: 'clothes', x0: 409, y0: 815, x1: 522, y1: 930, label: 'Clothes Shop' },
+  { id: 'shop', tab: 'room', x0: 524, y0: 815, x1: 637, y1: 930, label: 'Furniture Shop' },
+  { id: 'shop', tab: 'skins', x0: 639, y0: 815, x1: 757, y1: 930, label: 'Pet Salon' },
+  { id: 'friends', x0: 985, y0: 72, x1: 1122, y1: 128, label: "Friends' towns" },
+  { id: 'soon', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
+  { id: 'soon', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
+  { id: 'soon', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Amusement Park' },
+  { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
+  { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
+  { id: 'soon', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park' },
+  { id: 'soon', x0: 870, y0: 700, x1: 1110, y1: 900, label: 'Library' },
+  { id: 'soon', x0: 1345, y0: 805, x1: 1495, y1: 885, label: 'Town Tour' },
+];
+// ---- pets walking along the town's paths ----
 // whose town is on screen: mine, or a friend's (Nov 2026: tap a friend to see their Pet Town)
 let TOWN_OF = null;
 const townPets = () => { const st = TOWN_OF && typeof friendSave === 'function' && friendSave(TOWN_OF); return TOWN_OF ? (st ? st.pets : []) : S.pets; };
 function showTownOf(id) { if (TOWN_OF !== id) { TOWN_OF = id; Object.keys(WALKERS).forEach(k => delete WALKERS[k]); townLast = 0; } }
-const SHELTER_C = {};
-function shelterCanvas(key) {
-  if (SHELTER_C[key]) return SHELTER_C[key];
-  const big = document.createElement('canvas'); big.width = 192; big.height = 128;
-  (SHELTERS_HI[key] || SHELTERS_HI.box)(big.getContext('2d'));
-  return SHELTER_C[key] = trimCanvas(big);
+// the paths drawn on the map, as points joined by straight walks (checked against the picture)
+const TN = { home: [345, 600], gate: [342, 648], pond: [560, 645], plw: [596, 600], pnw: [625, 505], pln: [715, 468], pne: [808, 505], ple: [838, 600],
+  pse: [790, 690], pls: [715, 702], psw: [640, 690], aq: [310, 352], aj: [440, 400], j1: [575, 425], st: [740, 352], ne0: [850, 440], ne1: [940, 415],
+  ne2: [1080, 385], amu: [1175, 378], rest: [1000, 610], riv: [1150, 640], s1: [748, 790], s2: [795, 915], shop: [620, 945], shopw: [260, 945], lib: [985, 925] };
+const TE = [['home', 'gate'], ['gate', 'pond'], ['pond', 'plw'], ['plw', 'pnw'], ['pnw', 'pln'], ['pln', 'pne'], ['pne', 'ple'], ['ple', 'pse'], ['pse', 'pls'],
+  ['pls', 'psw'], ['psw', 'plw'], ['aq', 'aj'], ['aj', 'j1'], ['j1', 'pnw'], ['pln', 'st'], ['pne', 'ne0'], ['ne0', 'ne1'], ['ne1', 'ne2'], ['ne2', 'amu'],
+  ['ple', 'rest'], ['rest', 'riv'], ['pls', 's1'], ['s1', 's2'], ['s2', 'shop'], ['shop', 'shopw'], ['s2', 'lib']];
+const TADJ = {}; TE.forEach(([a, b]) => { (TADJ[a] = TADJ[a] || []).push(b); (TADJ[b] = TADJ[b] || []).push(a); });
+const TSTOPS = ['home', 'aq', 'st', 'pln', 'pls', 'rest', 'riv', 'amu', 'shop', 'shopw', 'lib', 'plw', 'ple'];   // where pets like to stop
+function tRoute(a, b) {                                     // fewest steps from node a to node b
+  const prev = { [a]: null }, q = [a];
+  while (q.length) { const n = q.shift(); if (n === b) break; for (const m of TADJ[n] || []) if (!(m in prev)) { prev[m] = n; q.push(m); } }
+  const out = []; for (let n = b; n && n !== a; n = prev[n]) out.unshift(n); return out;
 }
-function drawLotHome(c, L, pet) {
-  const w = (L.x1 - L.x0), cx = (L.x0 + L.x1) / 2;
-  const has = !!(pet.house && SPR['house-' + pet.house]), img = has ? SPR['house-' + pet.house] : SPR['it-boxbed'];
-  const R = L.patch;
-  if (has && R && SPR['lot-' + L.src]) c.drawImage(SPR['lot-' + L.src], R[0], R[1], R[2] - R[0], R[3] - R[1]);   // a house needs no fence
-  else c.drawImage(SPR['gate-open'], L.lx - 49, L.ly - 24, 100, 47);
-  if (!img) return;
-  let hw = has ? w * 1.04 : 92, hh = img.height * hw / img.width;
-  if (has && hh > 200) { hw *= 200 / hh; hh = 200; }
-  c.drawImage(img, cx - hw / 2 + (has ? 0 : -40), L.ly + (has ? 6 : -34) - hh, hw, hh);
-}
-// pets walking around town
 const WALKERS = {};
-const homeSpot = pet => { const L = lotOf(pet); return { x: L.lx + 64, y: L.ly + 4 }; };
-const gateFront = L => ({ x: L.lx, y: ROAD_Y[L.row] });
-function walkPath(from, to) {
-  // from/to carry a row (-1 = inside a lot). Go out to the road, across rows by the nearest side road, then in.
-  const pts = [];
-  let cur = { x: from.x, y: from.y };
-  const fromRow = from.row, toRow = to.row;
-  if (from.inLot) { pts.push({ x: from.gx, y: from.y }, { x: from.gx, y: ROAD_Y[fromRow] }); cur = { x: from.gx, y: ROAD_Y[fromRow] }; }
-  if (fromRow !== toRow) {
-    const vx = V_ROADS.reduce((a, b) => Math.abs(b - (cur.x + to.x) / 2) < Math.abs(a - (cur.x + to.x) / 2) ? b : a);
-    pts.push({ x: vx, y: ROAD_Y[fromRow] }, { x: vx, y: ROAD_Y[toRow] });
-  }
-  if (to.inLot) pts.push({ x: to.gx, y: ROAD_Y[toRow] }, { x: to.gx, y: to.y }, { x: to.x, y: to.y });
-  else pts.push({ x: to.x, y: ROAD_Y[toRow] });
-  return pts;
-}
 function updateWalkers(dt) {
   const PETS_T = townPets(), n = PETS_T.length;
   for (let i = 0; i < n; i++) {
-    const pet = PETS_T[i], L = lotOf(pet); if (!L) continue;
     let w = WALKERS[i];
-    if (!w || w.kind !== pet.kind) { const h = homeSpot(pet); w = WALKERS[i] = { kind: pet.kind, x: h.x, y: h.y, wp: [], wait: 1 + hash(i * 7) * 4, mode: 'home', dir: -1, guest: -1 }; }
+    if (!w || w.kind !== PETS_T[i].kind) {
+      const start = i === 0 ? 'home' : TSTOPS[Math.floor(hash(i * 13) * TSTOPS.length)];
+      w = WALKERS[i] = { kind: PETS_T[i].kind, at: start, x: TN[start][0] + (i ? (hash(i) - 0.5) * 40 : 0), y: TN[start][1], wp: [], wait: 1 + hash(i * 7) * 4, dir: -1 };
+    }
     if (w.wp.length) {
-      const t = w.wp[0], dx = t.x - w.x, dy = t.y - w.y, d = Math.hypot(dx, dy), step = 70 * dt;
+      const t = w.wp[0], dx = t[0] - w.x, dy = t[1] - w.y, d = Math.hypot(dx, dy), step = 60 * dt;
       if (Math.abs(dx) > 0.5) w.dir = dx < 0 ? -1 : 1;
-      if (d <= step) { w.x = t.x; w.y = t.y; w.wp.shift(); if (!w.wp.length) { w.wait = w.mode === 'visit' ? 3 + Math.random() * 4 : 4 + Math.random() * 6; if (w.mode === 'home') w.dir = -1; } }
+      if (d <= step) { w.x = t[0]; w.y = t[1]; w.wp.shift(); if (!w.wp.length) w.wait = 3 + Math.random() * 6; }
       else { w.x += dx / d * step; w.y += dy / d * step; }
       continue;
     }
     w.wait -= dt; if (w.wait > 0) continue;
-    const home = homeSpot(pet);
-    const here = w.mode === 'home' ? { x: w.x, y: w.y, row: L.row, inLot: true, gx: L.lx } : { x: w.x, y: w.y, row: w.row };
-    if (w.mode === 'visit') { w.mode = 'home'; w.guest = -1; w.wp = walkPath(here, { ...home, row: L.row, inLot: true, gx: L.lx }); continue; }
-    if (n > 1 && Math.random() < 0.6) {
-      let j = Math.floor(Math.random() * (n - 1)); if (j >= i) j++;
-      const L2 = lotOf(PETS_T[j]); if (!L2) continue;
-      const spot = { x: L2.lx + (Math.random() < .5 ? -70 : 70), row: L2.row };
-      w.mode = 'visit'; w.guest = j; w.row = L2.row; w.wp = walkPath(here, spot);
-    } else { w.wp = [{ x: home.x + Math.round((Math.random() - .5) * 40), y: home.y - Math.round(Math.random() * 30) }]; }
+    let to = TSTOPS[Math.floor(Math.random() * TSTOPS.length)]; if (to === w.at) to = 'pln';
+    const path = tRoute(w.at, to); w.at = to;
+    w.wp = path.map(k => [TN[k][0], TN[k][1]]);
+    const last = w.wp[w.wp.length - 1]; if (last && to !== 'home') last[0] += Math.round((Math.random() - 0.5) * 30);   // not all on one spot
   }
 }
 let townLast = 0;
@@ -90,20 +90,17 @@ function drawTown(c, t) {
   if (!reduceMotion) updateWalkers(dt);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  if (SPR.town4) c.drawImage(SPR.town4, 0, 0, TOWN_W, TOWN_H);
-  for (const k in LOTS) { const sg = signImg(k), L = LOTS[k]; if (!sg) continue; const sc = Math.min(40 / sg.width, 30 / sg.height); c.drawImage(sg, L.sign[0] - sg.width * sc / 2, L.sign[1] - sg.height * sc / 2, sg.width * sc, sg.height * sc); }
-  const PETS_T = townPets();
-  PETS_T.forEach(pet => { const L = lotOf(pet); if (L) drawLotHome(c, L, pet); });
-  const PH = 92;
-  const order = PETS_T.map((pet, i) => ({ pet, i })).filter(o => lotOf(o.pet)).map(o => ({ ...o, w: WALKERS[o.i] || { ...homeSpot(o.pet), dir: -1, wp: [] } })).sort((a, b) => a.w.y - b.w.y);
+  const pic = townPic(townSeason());
+  if (pic) c.drawImage(pic, 0, 0, TOWN_W, TOWN_H); else { c.fillStyle = '#9fd36a'; c.fillRect(0, 0, TOWN_W, TOWN_H); }
+  const PETS_T = townPets(), PH = 78;
+  const order = PETS_T.map((pet, i) => ({ pet, i, w: WALKERS[i] || { x: TN.home[0], y: TN.home[1], dir: -1, wp: [] } })).sort((a, b) => a.w.y - b.w.y);
   order.forEach(({ pet, i, w }) => {
     const moving = w.wp && w.wp.length;
     const img = petCanvas(pet, { blink: !moving && (t + i * 900) % 4200 < 160 }), PW = PH * img.width / PET_CH;
     const bob = moving ? (Math.floor(t / 140) % 2) * 3 : 0;
     const x = w.x - PW / 2, y = w.y - PH + 6 - bob;
-    c.save(); c.globalAlpha = .25; c.fillStyle = '#2a1d33'; c.beginPath(); c.ellipse(w.x, w.y + 4, 18, 5, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    c.save(); c.globalAlpha = .25; c.fillStyle = '#2a1d33'; c.beginPath(); c.ellipse(w.x, w.y + 4, 16, 5, 0, 0, Math.PI * 2); c.fill(); c.restore();
     drawPetSick(c, pet, () => { if (w.dir > 0) { c.save(); c.translate(x + PW, y); c.scale(-1, 1); c.drawImage(img, 0, 0, PW, PH); c.restore(); } else c.drawImage(img, x, y, PW, PH); }, w.x + PH * 0.32, y + PH * 0.15, PH * 0.32, t);
-    if (w.mode === 'visit' && !moving) { c.save(); c.imageSmoothingEnabled = false; drawSpriteScaled(c, ICONS.heart, BASEPAL, w.x - 12, y - 4 - (Math.floor(t / 300) % 2) * 4, 4); c.restore(); }
   });
 }
 function drawSpriteScaled(c, rows, pal, x, y, s) {

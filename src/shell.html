@@ -171,6 +171,7 @@ p { margin: 0; }
 .plot:hover .plotname { background: var(--gold); }
 .plotname { font-weight: 700; font-size: 14px; background: var(--panel); border: 2px solid var(--ink); padding: 0 6px; margin-bottom: 2px; white-space: nowrap; }
 .plot.locked { cursor: default; }
+.plot.quiet .plotname { opacity: 0; transition: opacity .15s; } .plot.quiet:hover .plotname, .plot.quiet:focus-visible .plotname { opacity: 1; }
 .plot.locked .plotname { background: #ece6dc; } .plot.locked .pxi { width: 12px; }
 .petthumb.mini { padding: 3px 6px; grid-auto-flow: column; align-items: center; gap: 4px; }
 .petthumb.mini img { height: 38px !important; width: auto !important; }
@@ -666,7 +667,7 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
   <section id="scr-town" class="wrap" hidden>
     <div class="screenhead"><button class="btn small" data-back>Back</button><h1 id="townTitle">Pet Town</h1><span></span></div>
     <div class="chips townwho" id="townWho"></div>
-    <div class="panel townpanel"><div class="townscroll"><div class="townbox"><canvas id="townMap" class="townmap" width="1536" height="1204" aria-label="Map of Pet Town"></canvas><div id="townPlots"></div></div></div>
+    <div class="panel townpanel"><div class="townscroll"><div class="townbox"><canvas id="townMap" class="townmap" width="1536" height="1024" aria-label="Map of Pet Town"></canvas><div id="townPlots"></div></div></div>
       <p class="muted" id="townNote"></p></div>
   </section>
 
