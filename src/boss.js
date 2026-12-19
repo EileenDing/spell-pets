@@ -228,11 +228,12 @@ function bossWin() {
   S.boss.done[lv] = { at: Date.now(), with: B.players.map(p => p.id), drops };
   giveDrops(drops[PROFILE.id]); S.bossGot = S.bossGot || {}; S.bossGot[B.W + ':' + lv] = 1;
   save(); renderHud(); SFX.fanfare();
+  B.players.slice(1).forEach(p => giveDropsTo(p.id, drops[p.id], B.W + ':' + lv));   // the partner sat right here: their prize goes straight into their save
   const next = bossWeek();
   $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">You beat ${esc(BOSS_LV[lv].name)}!</h2>
     <div class="center"><img class="pxi bossbig down" src="${bossPic(lv)}" alt=""></div>
     <div class="lboxes">${B.players.map(p => `<div><h3 class="center">${esc(p.name)}'s lucky box</h3>${luckyBoxHtml(drops[p.id], p.pet)}</div>`).join('')}</div>
-    ${B.players.length > 1 ? `<p class="muted small center">${esc(B.players[1].name)}'s prize waits in ${esc(B.players[1].name)}'s game: it arrives the next time ${esc(B.players[1].name)} plays.</p>` : ''}
+    ${B.players.length > 1 ? `<p class="muted small center">${esc(B.players[1].name)}'s prizes are already in ${esc(B.players[1].name)}'s game.</p>` : ''}
     <p class="center small">\ud83c\udf84 Christmas Room: you have <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole room is yours! Put it on in Decorate.' : ''}</p>
     ${lv === 1 ? bossStatusHtml(next) : ''}
     <div class="row">${next.ready && next.lv === 2 ? '<button class="btn go big" id="bLv2">Fight level 2!</button>' : ''}<button class="btn" id="bHome">Home</button></div></div>`;
@@ -240,7 +241,25 @@ function bossWin() {
   wireLuckyBoxes($('#bossBody')); $('#bHome').addEventListener('click', () => route('home'));
   const l2 = $('#bLv2'); if (l2) l2.addEventListener('click', () => bossStart(2, mate));
 }
-// a partner's prize: taken from the winner's save the next time the partner plays
+// The partner fought at this device, so their prizes go straight into their save: the newest copy (online or here),
+// with the prizes added, saved here and online. If that fails (offline), the prizes still wait in the winner's save
+// and claimBossDrops() gives them the next time the partner plays.
+async function giveDropsTo(pid, drops, key) {
+  try {
+    let st = localSave(pid);
+    if (cloudDb) { const d = await profDoc(pid).get().catch(() => null);
+      if (d && d.exists && d.data().json && (d.data().savedAt || 0) > ((st && st.savedAt) || 0)) st = migrate(JSON.parse(d.data().json)); }
+    if (!st) return;
+    st.bossGot = st.bossGot || {}; if (st.bossGot[key]) return;
+    const me = S; S = st;                                         // giveDrops works on S: point it at the partner for a moment
+    try { giveDrops(drops); } finally { S = me; }
+    st.bossGot[key] = 1; st.savedAt = Date.now();
+    lsSet(lsKey(pid), JSON.stringify(st));
+    const prof = PROFILES.find(p => p.id === pid); if (prof) { prof.savedAt = st.savedAt; storeProfiles(); }
+    if (cloudDb) await pushProfile(pid);
+  } catch (e) { console.warn('boss prize for partner', e); }
+}
+// a partner's prize that could not be given at once: taken from the winner's save the next time the partner plays
 function claimBossDrops() {
   if (!PROFILE || PROFILE.test) return;
   const W = weekOf(today()), got = S.bossGot = S.bossGot || {}, found = [];

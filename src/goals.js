@@ -1,5 +1,6 @@
 // ================= TEAM WEEK GOAL and COLLECTION BOOK (Dec 2026) =================
 // Team goal: everyone in the family who has played lately works toward one shared number of words a week.
+// (Not shown since Dec 19: only its word count is used, by the weekend boss.)
 //   S.wk   { '<Monday>': n }  words (and Chinese characters) got right in every round, counted after each session
 //   S.wk0  the week counting started (that week is only part counted, so it never sets a goal)
 //   S.wkg  { w, g, by: { id: usual week }, at }  the goal for week w, fixed the first time anyone opens the game that week
@@ -61,6 +62,7 @@ function teamGoal() {
 }
 function renderTeamGoal() {
   const box = $('#teamPanel'); if (!box) return;
+  box.hidden = true; return;                                    // Dec 19: no team goal on screen; the words still count toward the weekend boss
   let T; try { T = teamGoal(); } catch (e) { console.warn('team goal', e); box.hidden = true; return; }
   if (!T.got.length) { box.hidden = true; return; }
   box.hidden = false;
