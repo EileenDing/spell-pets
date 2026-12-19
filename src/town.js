@@ -1,7 +1,8 @@
 // ================= PET TOWN (Dec 2026: one painted town that changes with the seasons) =================
 // One picture per season (assets/v23, packed to town/<season>.webp, loaded only when the map is shown).
 // Only your own house is in town now; the shops are on the shopping street at the bottom. The other places
-// (aquarium, station, amusement park, square, rest corner, riverside park, library, town tour) are "coming soon".
+// (station, amusement park, square, rest corner, library, town tour) are "coming soon". Riverside Park is for
+// fishing and the Aquarium shows the fish (fish.js).
 const TOWN_W = 1536, TOWN_H = 1024;
 // ---- which picture: Christmas Dec 1 - Jan 14, then the four seasons by 立春 / 立夏 / 立秋 / 立冬 ----
 // The day of each "start of season" solar term, by the usual 21st-century formula [Y*D + C] - L (Y = year % 100,
@@ -33,12 +34,12 @@ const TOWN_SPOTS = [
   { id: 'shop', tab: 'room', x0: 524, y0: 815, x1: 637, y1: 930, label: 'Furniture Shop' },
   { id: 'shop', tab: 'skins', x0: 639, y0: 815, x1: 757, y1: 930, label: 'Pet Salon' },
   { id: 'friends', x0: 985, y0: 72, x1: 1122, y1: 128, label: "Friends' towns" },
-  { id: 'soon', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
+  { id: 'aqua', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
   { id: 'soon', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
   { id: 'soon', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Amusement Park' },
   { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
   { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
-  { id: 'soon', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park' },
+  { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing' },
   { id: 'soon', x0: 870, y0: 700, x1: 1110, y1: 900, label: 'Library' },
   { id: 'soon', x0: 1345, y0: 805, x1: 1495, y1: 885, label: 'Town Tour' },
 ];

@@ -94,6 +94,8 @@ function collGroups() {
       { ghost: 1, name: 'Clothes', items: SHOP.filter(i => i.cat === 'clothes' && !i.legacy).map(it => ({ own: !!S.owned[it.id], name: it.name, img: wearPrev(it) })) },
       { ghost: 1, name: 'Costumes', items: SHOP.filter(i => i.cat === 'costumes' && !i.legacy).map(it => ({ own: !!S.owned[it.id], name: it.name, img: wearPrev(it) })) },
       { ghost: 1, name: 'Skins', items: SHOP.filter(i => i.cat === 'skins' && !i.legacy && (!i.petKind || i.petKind === pet.kind)).map(it => ({ own: !!S.owned[it.id], name: it.name, img: wearPrev(it) })) }] },
+    { k: 'fish', name: 'Fish', parts: FISH_ALBUMS.map(a => ({ name: a.name, items: FISH.filter(f => f.album === a.id).map(f => { const own = !!fishState().caught[f.id];
+        return { own, name: own ? f.name : '???', img: fishImg(f, '', !own) }; }) })) },
     { k: 'furn', name: 'Furniture', parts: FURN_GROUPS.map(([g, label]) => ({ name: label, items: furn.filter(f => f[2] === g).map(([k, name]) => ({ own: furnOwned(k), name, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="" loading="lazy">` })) })) },
     { k: 'rooms', name: 'Rooms', parts: [
       { ghost: 1, name: 'Room sets', wide: 1, items: sets.map(st => ({ own: !!S.owned['set-' + st.k], name: st.name, img: `<img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt="" loading="lazy">` })) },
@@ -110,6 +112,7 @@ function collCount() {
   const kind = (S.pets[S.active] || { kind: 'cat' }).kind;
   SHOP.filter(i => (i.cat === 'clothes' || i.cat === 'costumes' || (i.cat === 'skins' && (!i.petKind || i.petKind === kind))) && !i.legacy).forEach(i => add(!!S.owned[i.id]));
   FURN_LIST.filter(f => f[3] > 0 || f[8]).forEach(f => add(ownsF(f[0])));
+  FISH.forEach(f => add(!!fishState().caught[f.id]));
   ROOM_SETS.forEach(st => add(!!S.owned['set-' + st.k])); HOUSE_LIST.forEach(h => add(ownsH(h[0])));
   WALLPAPERS.filter(x => x.price > 0).forEach(x => add(ownsW(x.k))); FLOORS.filter(x => x.price > 0).forEach(x => add(ownsFl(x.k)));
   return { own, all };

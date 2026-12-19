@@ -640,6 +640,27 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .lboxbtn.shake { animation: lboxshake .9s; }
 @keyframes lboxbob { 50% { transform: translateY(-6px) } }
 @keyframes lboxshake { 10%, 50%, 90% { transform: rotate(-12deg) scale(1.08) } 30%, 70% { transform: rotate(12deg) scale(1.08) } 100% { transform: scale(1.3); opacity: 0 } }
+/* fishing + aquarium (Dec 2026) */
+.fishwater { position: relative; min-height: 190px; background: linear-gradient(#bfe8ff 0 22%, #4aa3d8 22%, #2a78b8); overflow: hidden; display: grid; place-items: center; text-align: center; }
+.fishwater .fishmsg { position: relative; margin: 0; font-size: 20px; font-weight: 700; color: #fff; text-shadow: 0 2px 0 var(--ink); align-self: end; }
+.bobber { position: absolute; left: 50%; top: 34%; width: 18px; height: 22px; margin-left: -9px; border: 3px solid var(--ink); border-radius: 50% 50% 45% 45%; background: linear-gradient(#e8453c 50%, #fff 50%); }
+.fishwater.casting .bobber { animation: bob 0.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(6px) } }
+.fishshadow { opacity: .75; animation: swim 1.6s ease-in-out infinite; }
+.fishshadow.away { animation: swimaway 1.4s forwards; }
+@keyframes swim { 50% { transform: translateX(-10px) } }
+@keyframes swimaway { to { transform: translateX(-260px); opacity: 0 } }
+.fishimg { image-rendering: pixelated; width: 144px; height: 88px; }
+.fishshadow.small .fishimg { width: 108px; height: 66px; } .fishshadow.mid .fishimg { width: 144px; height: 88px; }
+.fishshadow.big .fishimg { width: 198px; height: 121px; } .fishshadow.huge .fishimg { width: 252px; height: 154px; }
+.reel { position: relative; display: flex; gap: 18px; justify-content: center; background: #fff8e8; border: 2px solid var(--ink); padding: 2px 10px; margin-top: 6px; font-size: 15px; }
+.fishcatch { position: relative; display: grid; justify-items: center; gap: 4px; background: linear-gradient(#e6f6ff, #fff8e8); }
+.fishbig .fishimg { width: 288px; height: 176px; animation: boxpop .5s cubic-bezier(.2,1.6,.4,1); }
+.fishgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.fishcard { display: grid; justify-items: center; gap: 2px; padding: 6px; border: 2px solid var(--ink); background: #e3f4ff; text-align: center; font-size: 13px; }
+.fishcard .fishimg { width: 120px; height: 73px; }
+.fishcard.no { background: #e9eef2; color: #7b8590; }
+.aquatank { background: linear-gradient(#f3fbff, #ddf0fb); }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -760,6 +781,16 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
   <section id="scr-boss" class="wrap" hidden>
     <div class="screenhead"><button class="btn small" id="bossQuit">&#10005; Exit</button><h1 id="bossTitle">Boss</h1><span></span></div>
     <div id="bossBody" class="wrap"></div>
+  </section>
+
+  <section id="scr-fish" class="wrap" hidden>
+    <div class="screenhead"><button class="btn small" data-back>Back</button><h1>Riverside Park: Fishing</h1><span></span></div>
+    <div id="fishBody" class="wrap"></div>
+  </section>
+
+  <section id="scr-aqua" class="wrap" hidden>
+    <div class="screenhead"><button class="btn small" data-back>Back</button><h1>Aquarium</h1><span></span></div>
+    <div id="aquaBody" class="wrap"></div>
   </section>
 
   <section id="scr-coll" class="wrap" hidden>
@@ -9802,7 +9833,8 @@ function foodImgURL(k) {
 // ================= PET TOWN (Dec 2026: one painted town that changes with the seasons) =================
 // One picture per season (assets/v23, packed to town/<season>.webp, loaded only when the map is shown).
 // Only your own house is in town now; the shops are on the shopping street at the bottom. The other places
-// (aquarium, station, amusement park, square, rest corner, riverside park, library, town tour) are "coming soon".
+// (station, amusement park, square, rest corner, library, town tour) are "coming soon". Riverside Park is for
+// fishing and the Aquarium shows the fish (fish.js).
 const TOWN_W = 1536, TOWN_H = 1024;
 // ---- which picture: Christmas Dec 1 - Jan 14, then the four seasons by 立春 / 立夏 / 立秋 / 立冬 ----
 // The day of each "start of season" solar term, by the usual 21st-century formula [Y*D + C] - L (Y = year % 100,
@@ -9834,12 +9866,12 @@ const TOWN_SPOTS = [
   { id: 'shop', tab: 'room', x0: 524, y0: 815, x1: 637, y1: 930, label: 'Furniture Shop' },
   { id: 'shop', tab: 'skins', x0: 639, y0: 815, x1: 757, y1: 930, label: 'Pet Salon' },
   { id: 'friends', x0: 985, y0: 72, x1: 1122, y1: 128, label: "Friends' towns" },
-  { id: 'soon', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
+  { id: 'aqua', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
   { id: 'soon', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
   { id: 'soon', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Amusement Park' },
   { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
   { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
-  { id: 'soon', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park' },
+  { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing' },
   { id: 'soon', x0: 870, y0: 700, x1: 1110, y1: 900, label: 'Library' },
   { id: 'soon', x0: 1345, y0: 805, x1: 1495, y1: 885, label: 'Town Tour' },
 ];
@@ -11759,9 +11791,9 @@ function route(name) {
   if (name === 'who') $('#whoBack').hidden = !PROFILE;
   if (name !== 'deco' && DECO.trial) endTrial(false);        // leaving the room shop takes off anything only tried on
   if (name !== 'shop') TRY = null;
-  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll', 'boss'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
+  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll', 'boss', 'fish', 'aqua'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
   renderHud();
-  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS) return route('home');
+  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua();
   window.scrollTo(0, 0);
 }
 function renderHud() {
@@ -12417,7 +12449,7 @@ function renderTown() {
   $('#townTitle').textContent = TOWN_OF ? `${owner}'s Pet Town` : 'Pet Town';
   $('#townWho').innerHTML = mates.length ? chip('My town', !TOWN_OF, 'data-townof=""') + mates.map(p => chip(`${p.name}'s town`, TOWN_OF === p.id, `data-townof="${esc(p.id)}"`, icon('heart', 'tiny'))).join('') : '';
   const fst = TOWN_OF && friendSave(TOWN_OF), mine = S.pets[S.active];
-  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon') && b.not !== townSeason()).map((b, i) => {
+  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'fish' || b.id === 'aqua') && b.not !== townSeason()).map((b, i) => {
     const st = `left:${pct(b.x0, TOWN_W)};top:${pct(b.y0, TOWN_H)};width:${pct(b.x1 - b.x0, TOWN_W)};height:${pct(b.y1 - b.y0, TOWN_H)}`;
     const label = b.id === 'home' ? (TOWN_OF ? `${owner}'s house` : b.label) : b.label;
     return `<button class="plot quiet ${b.id === 'shop' ? 'shopspot' : ''}" data-tspot="${TOWN_SPOTS.indexOf(b)}" style="${st}" aria-label="${esc(b.id === 'soon' ? label + ' (coming soon)' : label)}"><span class="plotname">${esc(label)}</span></button>`;
@@ -12431,6 +12463,7 @@ function townSpotClick(b) {
   if (s.id === 'home') { if (TOWN_OF) { const st = friendSave(TOWN_OF); return openVisit(TOWN_OF, (st && st.active) || 0); } return openRoom(S.active); }
   if (s.id === 'shop') { shopTab = s.tab; return route('shop'); }
   if (s.id === 'friends') return route('friends');
+  if (s.id === 'fish' || s.id === 'aqua') return route(s.id);
   SFX.tap(); toast(`The ${s.label} is coming soon!`);
 }
 // ================= CHALLENGES =================
@@ -12491,7 +12524,7 @@ function boot() {
   $('#chalBody').addEventListener('change', e => { if (e.target.id === 'zhVoicePick') { S.zhVoice = e.target.value; save(); ZHVOICE = zhVoices().find(v => v.name === S.zhVoice) || ZHVOICE; zhVoiceDemo(); } });
   $('#roomBack').addEventListener('click', () => route('town'));
   $('#shopFor').addEventListener('click', e => { const b = e.target.closest('[data-shoppet]'); if (b) { shopPet = +b.dataset.shoppet; renderShop(); } });
-  $('#goBook').addEventListener('click', () => route('book')); initColl(); initBoss();
+  $('#goBook').addEventListener('click', () => route('book')); initColl(); initBoss(); initFish();
   $('#sceneHome').addEventListener('click', () => openRoom(S.active));
   document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => route('home')));
   $('#shopTabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { shopTab = b.dataset.t; renderShop(); } });
@@ -13083,6 +13116,8 @@ function collGroups() {
       { ghost: 1, name: 'Clothes', items: SHOP.filter(i => i.cat === 'clothes' && !i.legacy).map(it => ({ own: !!S.owned[it.id], name: it.name, img: wearPrev(it) })) },
       { ghost: 1, name: 'Costumes', items: SHOP.filter(i => i.cat === 'costumes' && !i.legacy).map(it => ({ own: !!S.owned[it.id], name: it.name, img: wearPrev(it) })) },
       { ghost: 1, name: 'Skins', items: SHOP.filter(i => i.cat === 'skins' && !i.legacy && (!i.petKind || i.petKind === pet.kind)).map(it => ({ own: !!S.owned[it.id], name: it.name, img: wearPrev(it) })) }] },
+    { k: 'fish', name: 'Fish', parts: FISH_ALBUMS.map(a => ({ name: a.name, items: FISH.filter(f => f.album === a.id).map(f => { const own = !!fishState().caught[f.id];
+        return { own, name: own ? f.name : '???', img: fishImg(f, '', !own) }; }) })) },
     { k: 'furn', name: 'Furniture', parts: FURN_GROUPS.map(([g, label]) => ({ name: label, items: furn.filter(f => f[2] === g).map(([k, name]) => ({ own: furnOwned(k), name, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="" loading="lazy">` })) })) },
     { k: 'rooms', name: 'Rooms', parts: [
       { ghost: 1, name: 'Room sets', wide: 1, items: sets.map(st => ({ own: !!S.owned['set-' + st.k], name: st.name, img: `<img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt="" loading="lazy">` })) },
@@ -13099,6 +13134,7 @@ function collCount() {
   const kind = (S.pets[S.active] || { kind: 'cat' }).kind;
   SHOP.filter(i => (i.cat === 'clothes' || i.cat === 'costumes' || (i.cat === 'skins' && (!i.petKind || i.petKind === kind))) && !i.legacy).forEach(i => add(!!S.owned[i.id]));
   FURN_LIST.filter(f => f[3] > 0 || f[8]).forEach(f => add(ownsF(f[0])));
+  FISH.forEach(f => add(!!fishState().caught[f.id]));
   ROOM_SETS.forEach(st => add(!!S.owned['set-' + st.k])); HOUSE_LIST.forEach(h => add(ownsH(h[0])));
   WALLPAPERS.filter(x => x.price > 0).forEach(x => add(ownsW(x.k))); FLOORS.filter(x => x.price > 0).forEach(x => add(ownsFl(x.k)));
   return { own, all };
@@ -13406,6 +13442,259 @@ function initBoss() {
     if (e.key === 'Backspace') { e.preventDefault(); bossKey('back'); return; }
     if (e.key === ' ') { e.preventDefault(); const w = BY_ID[bossCur().q[0]]; if (w) say(hearText(w)); return; }
     if (/^[a-zA-Z']$/.test(e.key)) bossKey(e.key.toLowerCase());
+  });
+}
+// ================= FISHING at Riverside Park, and the AQUARIUM (Dec 2026) =================
+// Cast the line, a fish bites, spell words to reel it in. Easy fish need 1 word, bigger ones 2, precious ones 3,
+// very rare ones 5. Every catch joins your aquarium. The aquarium buys the precious ones: a 3-word fish pays $2, a
+// 5-word fish $3-5. Finishing an album (a set of fish by home or by age) pays once: easy $5, hard $10-15.
+// How often each kind bites: 1 word 45%, 2 words 30%, 3 words 15%, 5 words 10%.
+// The words: first the Mistake notebook; when that is empty, the next new words of the daily lessons (a word got
+// right here counts as learned there, a word missed goes into the notebook), then words already learned.
+// A fish gets away after 2 misses.
+//   S.fish = { caught: { <fish>: count }, albums: { <album>: 1 }, earned: coins from the aquarium }
+const FISH_ALBUMS = [
+  { id: 'pond', name: 'Pond & River', prize: 5, note: 'Fish of ponds, lakes and rivers' },
+  { id: 'reef', name: 'Coral Reef', prize: 5, note: 'Bright fish of warm sea reefs' },
+  { id: 'ocean', name: 'Big Ocean', prize: 10, note: 'Giants of the open sea' },
+  { id: 'deep', name: 'Deep Sea', prize: 12, note: 'Strange fish from the dark deep' },
+  { id: 'ancient', name: 'Ancient Fish', prize: 15, note: 'Fish from millions of years ago, and their old relatives' },
+];
+// id, name, album, words, price (paid by the aquarium), shape, colours [body, belly, fins], features
+const FISH = [
+  ['goldfish', 'Goldfish', 'pond', 1, 0, 'std', ['#f28c28', '#ffd27a', '#ff6a3d'], ['bigtail']],
+  ['carp', 'Carp', 'pond', 1, 0, 'std', ['#a08a4e', '#e6d39a', '#7d6a35'], ['whiskers', 'scales']],
+  ['catfish', 'Catfish', 'pond', 1, 0, 'long', ['#6b6f72', '#b9b4a6', '#4d5154'], ['whiskers']],
+  ['koi', 'Koi', 'pond', 2, 0, 'std', ['#fbf6ec', '#ffffff', '#f2f0ea'], ['spots:#e8532f', 'bigtail']],
+  ['trout', 'Rainbow Trout', 'pond', 2, 0, 'long', ['#7f9c6e', '#efe6cf', '#6c8a5c'], ['band:#e97a8c', 'spots:#3d4a35']],
+  ['pike', 'Pike', 'pond', 2, 0, 'long', ['#5f8a3e', '#dfe7b0', '#4f7433'], ['spots:#d9e59a']],
+  ['clownfish', 'Clownfish', 'reef', 1, 0, 'std', ['#f47a20', '#f9a04a', '#f47a20'], ['stripes:#ffffff']],
+  ['bluetang', 'Blue Tang', 'reef', 1, 0, 'std', ['#2f6fe0', '#5a92f0', '#1b3f8c'], ['tailcolor:#f6d23c', 'band:#16244d']],
+  ['butterfly', 'Butterflyfish', 'reef', 1, 0, 'tall', ['#f6d23c', '#fff0a0', '#f2b81c'], ['eyestripe']],
+  ['angelfish', 'Angelfish', 'reef', 2, 0, 'tall', ['#d8dde6', '#ffffff', '#b6bdc9'], ['stripes:#30343d', 'longfins']],
+  ['puffer', 'Pufferfish', 'reef', 2, 0, 'round', ['#e8c66a', '#fff4cc', '#c9a447'], ['spots:#6b5a2a', 'spikes']],
+  ['parrotfish', 'Parrotfish', 'reef', 2, 0, 'std', ['#2ec4b6', '#9df0e0', '#f07ab0'], ['beak', 'scales']],
+  ['tuna', 'Tuna', 'ocean', 2, 0, 'torpedo', ['#2b4a7a', '#d8dde6', '#f2c230'], []],
+  ['swordfish', 'Swordfish', 'ocean', 3, 2, 'torpedo', ['#4a5f86', '#cfd6e2', '#3b4c6c'], ['sword']],
+  ['hammerhead', 'Hammerhead Shark', 'ocean', 3, 2, 'shark', ['#8b97a5', '#e4e8ec', '#717d8b'], ['hammer']],
+  ['manta', 'Manta Ray', 'ocean', 3, 2, 'ray', ['#2f3542', '#e9edf2', '#232833'], []],
+  ['sunfish', 'Ocean Sunfish', 'ocean', 3, 2, 'sunfish', ['#a9b2bb', '#e3e7ea', '#8b949d'], []],
+  ['whaleshark', 'Whale Shark', 'ocean', 5, 4, 'shark', ['#33527a', '#e4e8ec', '#28415f'], ['spots:#ffffff', 'big']],
+  ['lantern', 'Lanternfish', 'deep', 2, 0, 'long', ['#3b4d6b', '#8fa1bd', '#2b3a52'], ['glow']],
+  ['angler', 'Anglerfish', 'deep', 3, 2, 'round', ['#5a3e36', '#7d5a4e', '#3f2a24'], ['lure', 'teeth']],
+  ['gulper', 'Gulper Eel', 'deep', 3, 2, 'eel', ['#2a2433', '#4a3f5c', '#1d1824'], ['bigmouth', 'glowtail']],
+  ['oarfish', 'Oarfish', 'deep', 5, 4, 'eel', ['#c9d2dc', '#eef2f6', '#e84a3c'], ['crest']],
+  ['lungfish', 'Lungfish', 'ancient', 3, 2, 'long', ['#7a6a4a', '#b9a77c', '#5f5138'], ['spots:#4a3f2a', 'lobefins']],
+  ['sturgeon', 'Sturgeon', 'ancient', 3, 2, 'long', ['#7d8791', '#cfd5da', '#5d6670'], ['ridge', 'whiskers']],
+  ['coelacanth', 'Coelacanth', 'ancient', 5, 5, 'std', ['#3e5f8a', '#6f8fb6', '#2f4a6e'], ['spots:#d7e2ef', 'lobefins', 'big']],
+  ['dunkle', 'Dunkleosteus', 'ancient', 5, 5, 'std', ['#5d6b52', '#a5ad8f', '#4a5541'], ['armor', 'teeth', 'big']],
+  ['megalodon', 'Megalodon', 'ancient', 5, 5, 'shark', ['#5f6b78', '#dfe3e7', '#4b5560'], ['teeth', 'big']],
+].map(([id, name, album, words, price, shape, c, feat]) => ({ id, name, album, words, price, shape, c, feat }));
+const FISH_BY = Object.fromEntries(FISH.map(f => [f.id, f]));
+const FISH_ODDS = { 1: 45, 2: 30, 3: 15, 5: 10 }, FISH_LINE = 2;
+const fishState = () => (S.fish = S.fish || { caught: {}, albums: {}, earned: 0 });
+
+// ---- drawing a fish: shapes on a small pixel canvas, a dark outline, then shown big and crisp ----
+const FISH_IMG = {};
+function fishURL(f, shadow) {
+  const key = f.id + (shadow ? '-s' : ''); if (FISH_IMG[key]) return FISH_IMG[key];
+  const W = 72, H = 44, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const [body, belly, fin] = f.c, fe = n => f.feat.find(s => s.split(':')[0] === n), col = n => (fe(n) || '').split(':')[1];
+  const poly = (pts, color) => { x.fillStyle = color; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); };
+  const ell = (cx, cy, rx, ry, color) => { x.fillStyle = color; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill(); };
+  let hx = 52, hy = 21, eye = [56, 18], mouth = [62, 23];       // head, eye, mouth (the fish faces right)
+  const s = f.shape;
+  if (s === 'ray') {
+    poly([[36, 4], [66, 24], [36, 30], [6, 24]], body); poly([[36, 30], [30, 42], [33, 30]], fin);
+    poly([[60, 22], [68, 16], [66, 25]], fin); poly([[24, 24], [36, 28], [48, 24], [36, 26]], belly); eye = [52, 18]; mouth = null;
+  } else {
+    const B = { std: [34, 22, 20, 11], tall: [36, 22, 15, 15], round: [36, 23, 15, 13], long: [36, 22, 25, 7], eel: [36, 22, 30, 5], torpedo: [36, 22, 24, 9], shark: [36, 23, 25, 9], sunfish: [36, 22, 16, 16] }[s];
+    const [bx, by, rx, ry] = B; hx = bx + rx - 4; hy = by - 1; eye = [bx + rx - 7, by - Math.max(3, ry * 0.4)]; mouth = [bx + rx, by + 1];
+    const tx = bx - rx + 2;                                       // where the tail joins
+    if (s === 'sunfish') { poly([[bx - 6, by - 14], [bx + 2, by - 16], [bx - 2, 2], [bx - 8, 3]], fin); poly([[bx - 6, by + 14], [bx + 2, by + 16], [bx - 2, 42], [bx - 8, 41]], fin); poly([[tx, by - 12], [tx - 4, by], [tx, by + 12], [tx + 3, by]], fin); }
+    else if (s === 'shark' || s === 'torpedo') { poly([[tx + 2, by], [tx - 10, by - 14], [tx - 6, by], [tx - 10, by + 10]], fin); poly([[bx - 4, by - ry + 1], [bx + 4, by - ry - 11], [bx + 8, by - ry + 1]], fin); poly([[bx + 4, by + ry - 2], [bx - 2, by + ry + 7], [bx + 10, by + ry - 1]], fin); }
+    else if (s === 'eel') { poly([[tx, by - 2], [tx - 8, by - 5], [tx - 8, by + 5], [tx, by + 2]], fin); }
+    else { const big = fe('bigtail') ? 1.6 : 1; poly([[tx + 3, by], [tx - 12 * big, by - 11 * big], [tx - 8 * big, by], [tx - 12 * big, by + 11 * big]], fe('tailcolor') ? col('tailcolor') : fin); }
+    if (s === 'tall' || fe('longfins')) { poly([[bx - 8, by - ry + 2], [bx + 2, by - ry - 12], [bx + 8, by - ry + 2]], fin); poly([[bx - 8, by + ry - 2], [bx + 2, by + ry + 12], [bx + 8, by + ry - 2]], fin); }
+    else if (s === 'std' || s === 'round' || s === 'long') poly([[bx - 6, by - ry + 2], [bx + 2, by - ry - 6], [bx + 8, by - ry + 2]], fin);
+    if (fe('crest')) poly([[bx - rx + 2, by - ry + 1], [bx + rx - 2, by - ry - 5], [bx + rx - 4, by - ry + 2]], fin);
+    if (fe('ridge')) for (let i = -18; i <= 14; i += 8) poly([[bx + i, by - ry + 1], [bx + i + 3, by - ry - 4], [bx + i + 6, by - ry + 1]], '#e9edf0');
+    if (fe('sword')) poly([[bx + rx - 2, by - 2], [71, by - 1], [bx + rx - 2, by + 1]], '#c9d0da');
+    ell(bx, by, rx, ry, body);
+    x.save(); x.beginPath(); x.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2); x.clip();
+    x.fillStyle = belly; x.fillRect(bx - rx, by + ry * 0.25, rx * 2, ry);
+    if (fe('band')) { x.fillStyle = col('band'); x.fillRect(bx - rx, by - 2, rx * 2, 3); }
+    if (fe('stripes')) { x.fillStyle = col('stripes'); for (const k of [0.35, 0.65]) x.fillRect(bx - rx + rx * 2 * k - 2, by - ry, 4, ry * 2); }
+    if (fe('eyestripe')) { x.fillStyle = '#2b2622'; x.fillRect(bx + rx - 11, by - ry, 3, ry * 2); }
+    if (fe('spots')) { x.fillStyle = col('spots'); for (let i = 0; i < 9; i++) { const a = hash(i * 31 + 7), b = hash(i * 57 + 11); x.fillRect(bx - rx + 4 + a * (rx * 2 - 10), by - ry + 2 + b * (ry * 1.4), 2, 2); } }
+    if (fe('scales')) { x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 12; i++) x.fillRect(bx - rx + 5 + (i % 6) * 5, by - 3 + Math.floor(i / 6) * 4, 2, 1); }
+    if (fe('armor')) { x.fillStyle = '#8c8f86'; x.fillRect(bx + rx - 14, by - ry, 14, ry * 2); }
+    if (fe('glow')) { x.fillStyle = '#9ff2ff'; for (let i = 0; i < 5; i++) x.fillRect(bx - rx + 8 + i * 8, by + 3, 2, 2); }
+    x.restore();
+    if (fe('hammer')) poly([[hx - 2, by - 9], [hx + 5, by - 9], [hx + 5, by + 6], [hx - 2, by + 6]], body), eye = [hx + 3, by - 7];
+    if (fe('beak')) poly([[mouth[0] - 2, by - 2], [mouth[0] + 3, by + 1], [mouth[0] - 2, by + 3]], '#f3f0e6');
+    if (fe('bigmouth')) poly([[bx + rx - 10, by - 1], [71, by - 7], [71, by + 7]], '#4a3f5c');
+    if (fe('lobefins')) { ell(bx - 2, by + ry, 4, 3, fin); ell(bx + 8, by + ry - 1, 4, 3, fin); }
+    if (fe('spikes')) { x.fillStyle = belly; for (let i = 0; i < 6; i++) x.fillRect(bx - rx + 4 + i * 5, by - ry - 2, 1, 2); }
+    if (fe('lure')) { x.strokeStyle = '#3f2a24'; x.lineWidth = 1; x.beginPath(); x.moveTo(hx - 4, by - ry + 1); x.quadraticCurveTo(hx + 6, by - ry - 10, hx + 10, by - ry - 2); x.stroke(); ell(hx + 10, by - ry - 1, 2.5, 2.5, '#fff3a0'); }
+    if (fe('glowtail')) ell(tx - 7, by, 2.5, 2.5, '#ff7ab0');
+  }
+  if (fe('whiskers')) { x.strokeStyle = '#3a3226'; x.lineWidth = 1; x.beginPath(); x.moveTo(mouth[0] - 2, mouth[1]); x.lineTo(mouth[0] + 4, mouth[1] + 6); x.moveTo(mouth[0] - 4, mouth[1]); x.lineTo(mouth[0], mouth[1] + 8); x.stroke(); }
+  if (fe('teeth') && mouth) { x.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) x.fillRect(mouth[0] - 7 + i * 3, mouth[1] - 1, 1, 2); }
+  // crisp pixels: no half-see-through edges, then a dark outline round everything
+  const im = x.getImageData(0, 0, W, H), d = im.data, solid = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) { solid[i] = d[i * 4 + 3] > 110 ? 1 : 0; d[i * 4 + 3] = solid[i] ? 255 : 0; }
+  for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
+    const i = yy * W + xx; if (solid[i]) continue;
+    if ((xx > 0 && solid[i - 1]) || (xx < W - 1 && solid[i + 1]) || (yy > 0 && solid[i - W]) || (yy < H - 1 && solid[i + W])) { d[i * 4] = 43; d[i * 4 + 1] = 29; d[i * 4 + 2] = 20; d[i * 4 + 3] = 255; }
+  }
+  if (shadow) for (let i = 0; i < W * H; i++) if (d[i * 4 + 3]) { d[i * 4] = 60; d[i * 4 + 1] = 70; d[i * 4 + 2] = 90; }
+  x.putImageData(im, 0, 0);
+  if (!shadow) {                                                  // the eye goes on last, over the outline pass
+    x.fillStyle = '#ffffff'; x.fillRect(Math.round(eye[0]) - 1, Math.round(eye[1]) - 1, 3, 3); x.fillStyle = '#16110c'; x.fillRect(Math.round(eye[0]), Math.round(eye[1]), 2, 2);
+  }
+  return FISH_IMG[key] = c.toDataURL();
+}
+const fishImg = (f, cls = '', shadow = false) => `<img class="fishimg ${cls}" src="${fishURL(f, shadow)}" alt="">`;
+
+// ---- which fish bites ----
+function pickFish() {
+  let r = Math.random() * 100, tier = 1;
+  for (const t of [1, 2, 3, 5]) { if (r < FISH_ODDS[t]) { tier = t; break; } r -= FISH_ODDS[t]; }
+  const pool = FISH.filter(f => f.words === tier); return pool[Math.floor(Math.random() * pool.length)];
+}
+// ---- the words: Mistake notebook first, then the daily lessons' next new words, then learned ones ----
+function fishNextWord(used) {
+  const ok = id => okWord(BY_ID[id]) && !BY_ID[id].lab && !used.has(id);
+  const mis = Object.keys(S.mistakes).filter(ok).sort((a, b) => (S.mistakes[a] < S.mistakes[b] ? -1 : 1));
+  if (mis.length) return { id: mis[0], kind: 'mistake' };
+  const start = (S.place && S.place.pos) || 0;
+  for (const id of [...ORDER.slice(start), ...ORDER.slice(0, start)]) if (ok(id) && !S.seen[id]) return { id, kind: 'new' };
+  const old = ORDER.filter(id => ok(id) && S.seen[id]); return { id: old[Math.floor(Math.random() * old.length)], kind: 'practice' };
+}
+
+// ---- the fishing screen ----
+let FISHING = null;
+function renderFishing() {
+  const F = fishState(), n = Object.keys(F.caught).length, mis = Object.keys(S.mistakes).filter(id => okWord(BY_ID[id]) && !BY_ID[id].lab).length;
+  FISHING = null;
+  $('#fishBody').innerHTML = `<div class="panel fishwater idle"><div class="bobber" aria-hidden="true"></div><p class="fishmsg">The river is calm. Cast your line!</p></div>
+    <div class="row center"><button class="btn go big" id="fishCast">Cast your line</button><button class="btn" id="fishAqua">Aquarium (${n}/${FISH.length} kinds)</button></div>
+    <p class="muted small center">${mis ? `The words come from your Mistake notebook first (${mis} to fix).` : 'Your Mistake notebook is empty, so the words are the next new ones from your lessons.'}
+      Easy fish need 1 word, bigger ones 2, precious ones 3 and very rare ones 5. Two misses and the fish gets away!</p>`;
+  $('#fishCast').addEventListener('click', fishCast); $('#fishAqua').addEventListener('click', () => route('aqua'));
+}
+function fishCast() {
+  const f = pickFish();
+  FISHING = { f, need: f.words, got: 0, line: FISH_LINE, used: new Set(), word: null, typed: '', busy: true };
+  SFX.tap();
+  $('#fishBody').innerHTML = `<div class="panel fishwater casting"><div class="bobber" aria-hidden="true"></div><p class="fishmsg">Waiting for a bite\u2026</p></div>`;
+  setTimeout(() => { if (FISHING && FISHING.f === f) fishBite(); }, 1400);
+}
+function fishBite() {
+  const Fi = FISHING; Fi.busy = false; SFX.shoot();
+  Fi.word = fishNextWord(Fi.used); Fi.used.add(Fi.word.id); Fi.typed = '';
+  renderFishTurn(true);
+}
+const stars = n => '\u2b50'.repeat(n);
+function renderFishTurn(first) {
+  const Fi = FISHING, f = Fi.f, w = BY_ID[Fi.word.id];
+  const size = f.words >= 5 ? 'huge' : f.words >= 3 ? 'big' : f.words >= 2 ? 'mid' : 'small';
+  $('#fishBody').innerHTML = `<div class="panel fishwater biting">
+      <div class="fishshadow ${size}">${fishImg(f, '', true)}</div>
+      <p class="fishmsg">${first ? (f.words >= 5 ? 'Something HUGE is biting!' : f.words >= 3 ? 'Something big is biting!' : 'A fish is biting!') : 'Keep reeling!'}</p>
+      <div class="reel"><span>Reel: <b>${Fi.got} / ${Fi.need}</b> ${stars(f.words)}</span><span>Line: ${'\u2764\ufe0f'.repeat(Fi.line)}${'\ud83e\udd0d'.repeat(FISH_LINE - Fi.line)}</span></div>
+    </div>
+    ${Fi.word.kind === 'mistake' ? '<p class="center small muted">From your Mistake notebook</p>' : Fi.word.kind === 'new' ? '<p class="center small muted">A new word from your lessons</p>' : ''}
+    ${hearBtns(w.w)}${cueLine(w)}
+    <div class="panel spell"><p class="muted center">Spell the word to reel it in</p><div class="typed" id="fTyped" aria-live="polite"></div></div>
+    <div class="kb" id="fKb">${KB.map((row, i) => `<div class="kbrow">${i === 2 ? '<button class="key wide" data-k="back">Back</button>' : ''}${[...row].map(ch => `<button class="key" data-k="${ch}">${ch}</button>`).join('')}${i === 2 ? '<button class="key" data-k="\'" aria-label="apostrophe">\'</button><button class="key wide go" data-k="enter">Reel!</button>' : ''}</div>`).join('')}</div>
+    <div class="fb" id="fFb" aria-live="polite"></div>`;
+  wireHear(w);
+  $('#fKb').addEventListener('click', e => { const k = e.target.closest('.key'); if (k) fishKey(k.dataset.k); });
+  fishTyped(); setTimeout(() => say(hearText(w)), 300);
+}
+function fishTyped(state, correct) {
+  const el = $('#fTyped'); if (!el) return;
+  el.innerHTML = [...FISHING.typed].map((ch, i) => `<span class="tile ${state === 'ok' ? 'ok' : state === 'no' ? (correct && correct[i] && correct[i].toLowerCase() === ch ? '' : 'no') : ''}">${esc(ch)}</span>`).join('') + (state ? '' : '<span class="tile caret"></span>');
+}
+function fishKey(k) {
+  const Fi = FISHING; if (!Fi || Fi.busy || !Fi.word || currentScreen !== 'fish') return;
+  if (k === 'back') Fi.typed = Fi.typed.slice(0, -1);
+  else if (k === 'enter') return fishCheck();
+  else if (/^[a-z']$/.test(k) && Fi.typed.length < 18) { Fi.typed += k; SFX.tap(); }
+  fishTyped();
+}
+function fishCheck() {
+  const Fi = FISHING; if (!Fi.typed) { toast('Type the word first.'); return; }
+  Fi.busy = true; const id = Fi.word.id, w = BY_ID[id], t = today();
+  const ok = w.alt.includes(Fi.typed.toLowerCase().replace(/\u2019/g, "'"));
+  fishTyped(ok ? 'ok' : 'no', w.w);
+  if (ok) {                                                       // counts like a word learned in the daily lessons
+    delete S.mistakes[id]; S.seen[id] = 1; noteWeekWords(1);
+    const W = weekOf(t); S.wkSp = S.wkSp || {}; (S.wkSp[W] = S.wkSp[W] || {})[id] = 1;
+    Fi.got++; save(); SFX.good();
+    if (Fi.got >= Fi.need) return setTimeout(fishLanded, 700);
+    $('#fFb').innerHTML = `<span class="good">${icon('check')} Got it! Reel in more\u2026</span>`;
+    setTimeout(() => { Fi.word = fishNextWord(Fi.used); Fi.used.add(Fi.word.id); Fi.typed = ''; Fi.busy = false; renderFishTurn(false); }, 900);
+  } else {
+    S.mistakes[id] = t; S.seen[id] = 1;
+    const W = weekOf(t); S.wkMiss = S.wkMiss || {}; const m = S.wkMiss[W] = S.wkMiss[W] || {}; m[id] = (m[id] || 0) + 1;
+    Fi.line--; save(); SFX.bad();
+    $('#fFb').innerHTML = `<div class="answer"><span class="badtxt">${icon('cross')} The line slipped! The right spelling is</span><div class="typed">${[...w.w].map(c => `<span class="tile ok">${esc(c)}</span>`).join('')}</div><p class="muted small">This word goes into your Mistake notebook.</p></div>
+      <button class="btn go" id="fNext">${Fi.line > 0 ? 'Keep reeling' : 'Oh no\u2026'}</button>`;
+    $('#fNext').addEventListener('click', () => {
+      if (Fi.line <= 0) return fishLost();
+      Fi.word = fishNextWord(Fi.used); Fi.used.add(Fi.word.id); Fi.typed = ''; Fi.busy = false; renderFishTurn(false);
+    });
+    $('#fNext').focus(); say(hearText(w));
+  }
+}
+function fishLost() {
+  const f = FISHING.f; FISHING = null;
+  $('#fishBody').innerHTML = `<div class="panel fishwater idle"><div class="fishshadow ${f.words >= 3 ? 'big' : 'mid'} away">${fishImg(f, '', true)}</div><p class="fishmsg">It got away! Try again.</p></div>
+    <div class="row center"><button class="btn go big" id="fishCast">Cast again</button><button class="btn" id="fishAqua">Aquarium</button></div>`;
+  $('#fishCast').addEventListener('click', fishCast); $('#fishAqua').addEventListener('click', () => route('aqua'));
+}
+function fishLanded() {
+  const f = FISHING.f, F = fishState(), first = !F.caught[f.id]; FISHING = null;
+  F.caught[f.id] = (F.caught[f.id] || 0) + 1;
+  let pay = f.price; if (pay) { S.coins += pay; S.earned += pay; F.earned = (F.earned || 0) + pay; }
+  const done = FISH_ALBUMS.filter(a => !F.albums[a.id] && FISH.filter(x => x.album === a.id).every(x => F.caught[x.id]));
+  done.forEach(a => { F.albums[a.id] = 1; S.coins += a.prize; S.earned += a.prize; F.earned += a.prize; });
+  save(); renderHud(); SFX.coin(); if (first || done.length) setTimeout(SFX.fanfare, 200);
+  const al = FISH_ALBUMS.find(a => a.id === f.album);
+  $('#fishBody').innerHTML = `<div class="panel fishcatch">
+      ${first ? '<span class="newtag">New</span>' : ''}
+      <div class="fishbig">${fishImg(f)}</div>
+      <h2 class="center">You caught a ${esc(f.name)}!</h2>
+      <p class="center">${stars(f.words)} \u00b7 ${esc(al.name)} album</p>
+      ${pay ? `<p class="good center">The aquarium pays you ${coinAmt(pay)} for it!</p>` : `<p class="center muted">It swims off to your aquarium.</p>`}
+      ${done.map(a => `<p class="good center big">\ud83c\udf89 You finished the <b>${esc(a.name)}</b> album! ${coinAmt(a.prize)}</p>`).join('')}
+    </div>
+    <div class="row center"><button class="btn go big" id="fishCast">Cast again</button><button class="btn" id="fishAqua">Aquarium</button></div>`;
+  $('#fishCast').addEventListener('click', fishCast); $('#fishAqua').addEventListener('click', () => route('aqua'));
+}
+// ---- the aquarium: every fish you have caught, album by album ----
+function renderAqua() {
+  const F = fishState(), kinds = Object.keys(F.caught).length;
+  $('#aquaBody').innerHTML = `<div class="panel aquatop"><p><b>${kinds}</b> of <b>${FISH.length}</b> kinds of fish \u00b7 the aquarium has paid you ${coinAmt(F.earned || 0)}</p>
+      <p class="muted small">Precious fish (3 words) sell for $2, very rare ones (5 words) for $3\u20135. Finish an album for a prize. Catch fish at Riverside Park!</p>
+      <button class="btn go" id="aquaFish">Go fishing</button></div>`
+    + FISH_ALBUMS.map(a => { const list = FISH.filter(x => x.album === a.id), got = list.filter(x => F.caught[x.id]).length;
+      return `<div class="panel aquatank"><h2 class="shophead">${esc(a.name)} <small class="muted">${got} / ${list.length}</small> ${F.albums[a.id] ? `<span class="good small">\u2713 prize ${coinAmt(a.prize)} collected</span>` : `<span class="small muted">Finish it: ${coinAmt(a.prize)}</span>`}</h2>
+        <p class="muted small">${esc(a.note)}</p>
+        <div class="fishgrid">${list.map(x => { const n = F.caught[x.id] || 0;
+          return `<div class="fishcard ${n ? 'got' : 'no'}">${fishImg(x, '', !n)}<b>${n ? esc(x.name) : '???'}</b><small>${stars(x.words)}${n > 1 ? ` \u00b7 \u00d7${n}` : ''}</small></div>`; }).join('')}</div></div>`; }).join('');
+  $('#aquaFish').addEventListener('click', () => route('fish'));
+}
+function initFish() {
+  document.addEventListener('keydown', e => {
+    if (currentScreen !== 'fish' || !FISHING || !$('#modal').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Enter') { const nb = $('#fNext'); e.preventDefault(); if (nb) nb.click(); else fishKey('enter'); return; }
+    if (e.key === 'Backspace') { e.preventDefault(); fishKey('back'); return; }
+    if (e.key === ' ' && FISHING.word) { e.preventDefault(); say(hearText(BY_ID[FISHING.word.id])); return; }
+    if (/^[a-zA-Z']$/.test(e.key)) fishKey(e.key.toLowerCase());
   });
 }
 </script>
