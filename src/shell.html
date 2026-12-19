@@ -562,6 +562,13 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .dropimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .dropimg img.onpet, .dropimg img.wear { position: absolute; } .dropimg img.wear { display: none; }
 .bigcoin .pxi, .bigcoin img { width: 56px; height: 56px; }
+.lboxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.lbox { display: grid; justify-items: center; min-height: 150px; }
+.lboxbtn { background: none; border: 0; cursor: pointer; display: grid; justify-items: center; gap: 4px; font: inherit; font-size: 15px; animation: lboxbob 1.4s ease-in-out infinite; }
+.lboxbtn img { height: 110px; image-rendering: auto; }
+.lboxbtn.shake { animation: lboxshake .9s; }
+@keyframes lboxbob { 50% { transform: translateY(-6px) } }
+@keyframes lboxshake { 10%, 50%, 90% { transform: rotate(-12deg) scale(1.08) } 30%, 70% { transform: rotate(12deg) scale(1.08) } 100% { transform: scale(1.3); opacity: 0 } }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>

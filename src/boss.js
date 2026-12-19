@@ -13,13 +13,14 @@ const BOSS_FIRST_WEEK = '2026-12-21';                          // the first boss
 const BOSS_LV = { 1: { need: 150, words: 15, name: 'Shadow Rex', kind: 'trex', look: { skin: 'midnight', hat: 'crown' } },
                   2: { need: 200, words: 20, name: 'Midnight Dragon', kind: 'dragon', look: { skin: 'midnight', hat: 'wizard' } } };
 // What bosses drop, per player: the 3 Christmas looks and the 16 Christmas Room things (14 pieces + wallpaper + floor),
-// found over the 5 boss weekends Dec 26 - Jan 24. Nothing of it is sold.
+// only during the 6 boss weekends Dec 26 - Jan 31. Nothing of it is sold. Each prize comes out of a lucky box.
 //   weekends 1-3: level 1 = a Christmas look only, level 2 = 2-3 Christmas Room things
 //   weekend 4:    level 1 = 1-2 things (+ a look still missing), level 2 = 2-3 things
-//   weekend 5:    level 1 = all that is left but 2-3 kept for level 2, level 2 = the rest; later weekends: the first win gives the rest
-// Beating both levels every weekend leaves 7-10 things after weekend 3, 2-7 for weekend 5. With nothing left, a boss gives coins.
+//   weekend 5:    level 1 = 2-3 things (+ any look still missing), level 2 = all the rest
+//   weekend 6:    a spare weekend for a missed fight: level 1 = all that is left but 2-3 kept for level 2, level 2 = the rest
+// After that (or with nothing left) a boss gives coins.
 const BOSS_CLOTHES = ['look-santa', 'look-elf', 'look-reindeer'];
-const BOSS_COINS = 30;
+const BOSS_COINS = 30, BOSS_XMAS_WEEKS = 6;
 const bossSpellMode = m => !['labx', 'zh', 'zhplace', 'place'].includes(m || 'en');
 const okWord = w => w && /^[a-z']+$/i.test(w.w) && !String(w.id).startsWith('labx');
 function pruneWk(o) { const keep = shiftDay(weekOf(today()), -7); Object.keys(o).forEach(w => { if (w < keep) delete o[w]; }); }
@@ -167,9 +168,17 @@ function bossCheck() {
 }
 // ---- winning: drops for everyone who fought ----
 // (the plan for the Christmas prizes is at the top of this file)
-function seeded(list, seed) {                                  // the same shuffle every time for the same player
-  let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a;
+// every player's prizes come out of a lucky box: tap it, it shakes, and the prizes pop out one by one
+function luckyBoxHtml(drops, pet) {
+  return `<div class="lbox"><button class="lboxbtn"><img src="${imgSrc('it-wrappedgifts')}" alt=""><span>Tap to open!</span></button>
+    <div class="boxgot" hidden>${drops.map((d, i) => { const x = dropInfo(d, pet); return `<figure style="animation-delay:${0.15 + i * 0.45}s"><div class="dropimg">${x.img}</div><figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div></div>`;
+}
+function wireLuckyBoxes(root) {
+  root.querySelectorAll('.lbox').forEach(bx => bx.querySelector('.lboxbtn').addEventListener('click', e => {
+    const btn = e.currentTarget; if (btn.classList.contains('shake')) return;
+    btn.classList.add('shake'); SFX.tap();
+    setTimeout(() => { btn.hidden = true; bx.querySelector('.boxgot').hidden = false; SFX.fanfare(); }, 900);
+  }));
 }
 const rnd = (a, z) => a + Math.floor(Math.random() * (z - a + 1));
 function bossDropsFor(pid, st, lv, W) {
@@ -181,14 +190,15 @@ function bossDropsFor(pid, st, lv, W) {
   if (!cl.length && !dc.length) return ['$:' + BOSS_COINS];
   const wk = Math.floor(daysBetween(BOSS_FIRST_WEEK, W) / 7) + 1, out = [];
   const things = n => { while (n-- > 0 && dc.length) out.push(dc.shift()); };
-  if (wk >= 6) { out.push(...cl, ...dc); return out; }                         // past the plan: everything at once
+  if (wk > BOSS_XMAS_WEEKS) return ['$:' + BOSS_COINS];                         // the Christmas prizes are over
   if (lv === 1) {
-    if (cl.length) out.push(cl.shift());
+    if (cl.length) out.push(...(wk >= 5 ? cl.splice(0) : [cl.shift()]));    // a look (from weekend 5 on: any still missing)
     if (wk === 4) things(rnd(1, 2));
-    if (wk === 5) { out.push(...cl); things(dc.length - (dc.length > 3 ? rnd(2, 3) : 0)); }
+    if (wk === 5) things(rnd(2, 3));
+    if (wk === 6) things(dc.length - (dc.length > 3 ? rnd(2, 3) : 0));
     if (wk <= 3 && !out.length) things(rnd(1, 2));                            // a look already owned: a Christmas thing instead
   } else {
-    if (wk === 5) out.push(...cl, ...dc); else things(rnd(2, 3));
+    if (wk >= 5) out.push(...cl, ...dc); else things(rnd(2, 3));
     if (!out.length && cl.length) out.push(cl.shift());
   }
   return out.length ? out : ['$:' + BOSS_COINS];
@@ -221,13 +231,13 @@ function bossWin() {
   const next = bossWeek();
   $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">You beat ${esc(BOSS_LV[lv].name)}!</h2>
     <div class="center"><img class="pxi bossbig down" src="${bossPic(lv)}" alt=""></div>
-    ${B.players.map(p => `<h3>${esc(p.name)} got:</h3><div class="boxgot">${drops[p.id].map((d, i) => { const x = dropInfo(d, p.pet); return `<figure style="animation-delay:${0.3 + i * 0.4}s"><div class="dropimg">${x.img}</div><figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>`).join('')}
+    <div class="lboxes">${B.players.map(p => `<div><h3 class="center">${esc(p.name)}'s lucky box</h3>${luckyBoxHtml(drops[p.id], p.pet)}</div>`).join('')}</div>
     ${B.players.length > 1 ? `<p class="muted small center">${esc(B.players[1].name)}'s prize waits in ${esc(B.players[1].name)}'s game: it arrives the next time ${esc(B.players[1].name)} plays.</p>` : ''}
     <p class="center small">\ud83c\udf84 Christmas Room: you have <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole room is yours! Put it on in Decorate.' : ''}</p>
     ${lv === 1 ? bossStatusHtml(next) : ''}
     <div class="row">${next.ready && next.lv === 2 ? '<button class="btn go big" id="bLv2">Fight level 2!</button>' : ''}<button class="btn" id="bHome">Home</button></div></div>`;
   const mate = B.players[1] ? B.players[1].id : null; BOSS = null;
-  $('#bHome').addEventListener('click', () => route('home'));
+  wireLuckyBoxes($('#bossBody')); $('#bHome').addEventListener('click', () => route('home'));
   const l2 = $('#bLv2'); if (l2) l2.addEventListener('click', () => bossStart(2, mate));
 }
 // a partner's prize: taken from the winner's save the next time the partner plays
@@ -240,9 +250,9 @@ function claimBossDrops() {
       got[key] = 1; giveDrops(d.drops[PROFILE.id]); found.push({ lv, from: m.p.name, drops: d.drops[PROFILE.id] }); }); });
   if (!found.length) return;
   save();
-  openModal(`<h2 class="mtitle">Boss prize!</h2>${found.map(f => `<p class="msub">From the level ${f.lv} boss you beat with ${esc(f.from)}:</p><div class="boxgot">${f.drops.map((d, i) => { const x = dropInfo(d); return `<figure style="animation-delay:${0.3 + i * 0.4}s"><div class="dropimg">${x.img}</div><figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>`).join('')}
+  openModal(`<h2 class="mtitle">Boss prize!</h2>${found.map(f => `<p class="msub">A lucky box from the level ${f.lv} boss you beat with ${esc(f.from)}:</p>${luckyBoxHtml(f.drops, S.pets[S.active])}`).join('')}
     <button class="btn big go" id="bpOk">Yay!</button>`);
-  $('#bpOk').addEventListener('click', () => closeModal(true)); SFX.fanfare();
+  wireLuckyBoxes($('#modal')); $('#bpOk').addEventListener('click', () => closeModal(true));
 }
 function initBoss() {
   $('#bossQuit').addEventListener('click', () => {
