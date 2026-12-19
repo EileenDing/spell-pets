@@ -1,7 +1,7 @@
 // ================= WEEKEND BOSS (Dec 2026) =================
 // Saturday and Sunday a boss comes. Two players sit at one device and take turns, one word each, to knock down its health bar.
-//   Level 1: 15 words, opens when the team has got 150 words right this week (S.wk, goals.js). Drop: a Christmas look each (+ decorations).
-//   Level 2: 20 words, opens at 200 words and after level 1 is beaten. Drop: 2-3 decorations each.
+//   Level 1: 15 words, opens when the team has got 150 words right this week (S.wk, goals.js). Drop: a Christmas look each (weekends 1-3).
+//   Level 2: 20 words, opens at 200 words and after level 1 is beaten. Drop: 2-3 Christmas Room things each.
 // The words are each player's own words from this week: the ones missed most (and hardest) first; if there aren't enough,
 // random words from the hardest ones they spelled this week; then their hardest words ever.
 //   S.wkMiss  { '<Monday>': { id: rounds missed } }      S.wkSp  { '<Monday>': { id: 1 } } words spelled this week
@@ -12,13 +12,14 @@
 const BOSS_FIRST_WEEK = '2026-12-21';                          // the first boss weekend is Dec 26-27
 const BOSS_LV = { 1: { need: 150, words: 15, name: 'Shadow Rex', kind: 'trex', look: { skin: 'midnight', hat: 'crown' } },
                   2: { need: 200, words: 20, name: 'Midnight Dragon', kind: 'dragon', look: { skin: 'midnight', hat: 'wizard' } } };
-// What bosses drop, per player: the 3 Christmas looks and 12 decorations (picked for each player from the shop's lights,
-// plants, cosy things and rugs, the same 12 every time) = 15 things, all found within the 5 boss weekends Dec 26 - Jan 24.
-// Level 1 gives a Christmas look while any are left, plus enough decorations to keep to the plan (1/5 of the 15 each weekend);
-// level 2 gives 2-3 more, so a team that beats both levels every weekend finds everything in 4 weekends, level 1 only in 5.
-// Anything already owned (bought) counts as found. With nothing left, a boss gives coins.
+// What bosses drop, per player: the 3 Christmas looks and the 16 Christmas Room things (14 pieces + wallpaper + floor),
+// found over the 5 boss weekends Dec 26 - Jan 24. Nothing of it is sold.
+//   weekends 1-3: level 1 = a Christmas look only, level 2 = 2-3 Christmas Room things
+//   weekend 4:    level 1 = 1-2 things (+ a look still missing), level 2 = 2-3 things
+//   weekend 5:    level 1 = all that is left but 2-3 kept for level 2, level 2 = the rest; later weekends: the first win gives the rest
+// Beating both levels every weekend leaves 7-10 things after weekend 3, 2-7 for weekend 5. With nothing left, a boss gives coins.
 const BOSS_CLOTHES = ['look-santa', 'look-elf', 'look-reindeer'];
-const BOSS_DECOR_GROUPS = ['lights', 'plants', 'cosy', 'rugs'], BOSS_DECOR_N = 12, BOSS_WEEKS = 5, BOSS_COINS = 30;
+const BOSS_COINS = 30;
 const bossSpellMode = m => !['labx', 'zh', 'zhplace', 'place'].includes(m || 'en');
 const okWord = w => w && /^[a-z']+$/i.test(w.w) && !String(w.id).startsWith('labx');
 function pruneWk(o) { const keep = shiftDay(weekOf(today()), -7); Object.keys(o).forEach(w => { if (w < keep) delete o[w]; }); }
@@ -170,34 +171,44 @@ function seeded(list, seed) {                                  // the same shuff
   let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a;
 }
-function bossPrizes(pid) {
-  const decor = FURN_LIST.filter(f => !f[8] && f[3] > 0 && BOSS_DECOR_GROUPS.includes(f[2]) && !/window|win$/i.test(f[1] + ' ' + f[0])).map(f => f[0]).sort();   // no windows
-  return { clothes: BOSS_CLOTHES.slice(), decor: seeded(decor, pid).slice(0, BOSS_DECOR_N) };
-}
+const rnd = (a, z) => a + Math.floor(Math.random() * (z - a + 1));
 function bossDropsFor(pid, st, lv, W) {
-  const owned = (st && st.owned) || {}, P = bossPrizes(pid);
-  const cl = P.clothes.filter(id => !owned[id]), dc = P.decor.filter(k => !owned['f-' + k]), R = cl.length + dc.length;
-  if (!R) return ['$:' + BOSS_COINS];
-  const total = P.clothes.length + P.decor.length, wk = Math.floor(daysBetween(BOSS_FIRST_WEEK, W) / 7) + 1;
-  const after = Math.max(0, total * (BOSS_WEEKS - wk) / BOSS_WEEKS);          // what may still be left after this weekend
-  const n = Math.min(R, lv === 1 ? Math.max(1, Math.ceil(R - after)) : 2 + (Math.random() < 0.5 ? 1 : 0));
-  const out = [], sc = shuffle(cl), sd = shuffle(dc);
-  if (lv === 1 && sc.length) out.push('c:' + sc.shift());   // level 1: a Christmas look first
-  while (out.length < n && sd.length) out.push('f:' + sd.shift());
-  while (out.length < n && sc.length) out.push('c:' + sc.shift());
-  return out;
+  const owned = (st && st.owned) || {};
+  const has = t => { const [kind, k] = t.split(':'); return owned['set-' + BOX_SET] || (kind === 'f' ? !!owned['f-' + k] : !!owned[kind + '-' + k]); };
+  const cl = shuffle(BOSS_CLOTHES.filter(id => !owned[id])).map(id => 'c:' + id);
+  const left = boxThings(BOX_SET).filter(t => !has(t)), dc = shuffle(left.filter(t => t !== 'f:' + BOX_FIRST));
+  if (left.includes('f:' + BOX_FIRST)) dc.unshift('f:' + BOX_FIRST);           // the tree comes first
+  if (!cl.length && !dc.length) return ['$:' + BOSS_COINS];
+  const wk = Math.floor(daysBetween(BOSS_FIRST_WEEK, W) / 7) + 1, out = [];
+  const things = n => { while (n-- > 0 && dc.length) out.push(dc.shift()); };
+  if (wk >= 6) { out.push(...cl, ...dc); return out; }                         // past the plan: everything at once
+  if (lv === 1) {
+    if (cl.length) out.push(cl.shift());
+    if (wk === 4) things(rnd(1, 2));
+    if (wk === 5) { out.push(...cl); things(dc.length - (dc.length > 3 ? rnd(2, 3) : 0)); }
+    if (wk <= 3 && !out.length) things(rnd(1, 2));                            // a look already owned: a Christmas thing instead
+  } else {
+    if (wk === 5) out.push(...cl, ...dc); else things(rnd(2, 3));
+    if (!out.length && cl.length) out.push(cl.shift());
+  }
+  return out.length ? out : ['$:' + BOSS_COINS];
 }
 function giveDrops(list) {                                    // into this player's save: clothes owned, decorations into the home
   const pet = S.pets[S.active];
   list.forEach(d => { const [kind, k] = [d.slice(0, 1), d.slice(2)];
     if (kind === '$') { S.coins += +k; S.earned += +k; }
     else if (kind === 'c') S.owned[k] = 1;
+    else if (kind === 'w' || d.startsWith('fl:')) S.owned[d.split(':')[0] + '-' + d.split(':')[1]] = 1;   // wallpaper / floor: waits in Decorate
     else if (FURN[k]) { S.owned['f-' + k] = boughtF(k) + 1; if (pet) { pet.room = pet.room || defaultRoom(); placeItem(pet.room, k, true); } } });
+  if (!S.owned['set-' + BOX_SET] && boxThings(BOX_SET).every(hasBoxThing)) {   // all 16: the whole Christmas Room (pieces come with the set)
+    S.owned['set-' + BOX_SET] = 1; boxThings(BOX_SET).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
+  }
 }
 function dropInfo(d, pet) {
   const kind = d.slice(0, 1), k = d.slice(2);
   if (kind === '$') return { name: '$' + k + ' coins', img: `<span class="bigcoin">${icon('coin', 'coin')}</span>` };
   if (kind === 'c') { const it = SHOP.find(i => i.id === k); return it ? { name: it.name, img: itemPreview(it, pet || undefined) } : { name: k, img: '' }; }
+  if (kind === 'w' || d.startsWith('fl:')) return boxThingInfo(d);
   return { name: FURN[k] ? FURN[k].name : k, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="">` };
 }
 function bossWin() {
@@ -212,6 +223,7 @@ function bossWin() {
     <div class="center"><img class="pxi bossbig down" src="${bossPic(lv)}" alt=""></div>
     ${B.players.map(p => `<h3>${esc(p.name)} got:</h3><div class="boxgot">${drops[p.id].map((d, i) => { const x = dropInfo(d, p.pet); return `<figure style="animation-delay:${0.3 + i * 0.4}s"><div class="dropimg">${x.img}</div><figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>`).join('')}
     ${B.players.length > 1 ? `<p class="muted small center">${esc(B.players[1].name)}'s prize waits in ${esc(B.players[1].name)}'s game: it arrives the next time ${esc(B.players[1].name)} plays.</p>` : ''}
+    <p class="center small">\ud83c\udf84 Christmas Room: you have <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole room is yours! Put it on in Decorate.' : ''}</p>
     ${lv === 1 ? bossStatusHtml(next) : ''}
     <div class="row">${next.ready && next.lv === 2 ? '<button class="btn go big" id="bLv2">Fight level 2!</button>' : ''}<button class="btn" id="bHome">Home</button></div></div>`;
   const mate = B.players[1] ? B.players[1].id : null; BOSS = null;

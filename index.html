@@ -10410,7 +10410,7 @@ FURN_LIST.forEach(f => { if (f[3]) f[3] = Math.round(f[3] * FURN_PRICE_UP); });
   FURN_LIST.forEach(f => { if (!f[8] || f[3]) return; const q = fit[f[2]]; if (!q) return;
     f[3] = Math.round(Math.max(q.lo, Math.min(q.hi, q.mp + q.sl * (f[5] - q.ms))) * 1.1); });
 })();
-// Christmas things come only from lucky boxes (goals.js), never from the shop
+// Christmas things come only from the weekend boss (boss.js), never from the shop
 const BOX_SETS = ['xmas'];
 FURN_LIST.forEach(f => { if (f[8] && f[8].some(x => BOX_SETS.includes(x))) f[3] = 0; });
 const isBoxW = k => BOX_SETS.includes(k);                     // the box sets' own wallpaper and floor share the set's key
@@ -10886,8 +10886,8 @@ function renderShop() {
     const tp = S.pets[shopPet];
     h = note('A whole finished room in one go. Every piece can be moved in Decorate, and you can switch sets there any time.') + `<div class="shopgrid wide">${ROOM_SETS.map(st => {
       const p = setPrice(st);
-      return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : BOX_SETS.includes(st.k) ? `Lucky box prize \u00b7 ${boxGot(st.k)} of ${st.pieces + 2} found` : st.pieces + ' pieces + wallpaper + floor'}</span>
-        ${tp && BOX_SETS.includes(st.k) && !S.owned['set-' + st.k] ? `<span class="muted small">Win all 16 pieces from lucky boxes (team goal) to get the whole room!</span>` : tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
+      return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : BOX_SETS.includes(st.k) ? `Boss prize \u00b7 ${boxGot(st.k)} of ${st.pieces + 2} found` : st.pieces + ' pieces + wallpaper + floor'}</span>
+        ${tp && BOX_SETS.includes(st.k) && !S.owned['set-' + st.k] ? `<span class="muted small">Win all 16 things from the weekend boss to get the whole room!</span>` : tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
   } else {
     const forKind = (S.pets[shopPet] || me || {}).kind;
     const items = SHOP.filter(i => i.cat === shopTab && !i.legacy && (!i.drop || S.owned[i.id]) && (!i.petKind || (shopTab === 'skins' ? i.petKind === forKind : S.pets.some(p => p.kind === i.petKind))));   // a pet's own skins show only under that pet
@@ -11017,7 +11017,7 @@ function renderDeco() {
   if (DECO.tab === 'sets') {
     h = ROOM_SETS.map(st => { const own = !!S.owned['set-' + st.k], on = room.scene === st.k, p = setPrice(st), can = S.coins >= p;
       const tr = trying('s', st.k);
-      return `<button class="decocard setcard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-set="${st.k}"><img src="${imgSrc('setprev-' + st.k)}" alt=""><b>${esc(st.name)}</b><em class="${own ? '' : BOX_SETS.includes(st.k) ? 'pricey' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : BOX_SETS.includes(st.k) ? `Lucky box \u00b7 ${boxGot(st.k)}/${st.pieces + 2}` : 'Try · $' + p}</em></button>`; }).join('');
+      return `<button class="decocard setcard ${on && !tr ? 'on' : ''} ${tr ? 'trying' : ''} ${own ? '' : 'locked'}" data-set="${st.k}"><img src="${imgSrc('setprev-' + st.k)}" alt=""><b>${esc(st.name)}</b><em class="${own ? '' : BOX_SETS.includes(st.k) ? 'pricey' : can ? 'buyable' : 'pricey'}">${tr ? 'Trying on' : on ? 'Using' : own ? 'Use' : BOX_SETS.includes(st.k) ? `Boss prize \u00b7 ${boxGot(st.k)}/${st.pieces + 2}` : 'Try · $' + p}</em></button>`; }).join('');
   } else if (DECO.tab === 'walls' || DECO.tab === 'floors') {
     const list = DECO.tab === 'walls' ? WALLPAPERS : FLOORS, kind = DECO.tab === 'walls' ? 'w' : 'fl', cur = DECO.tab === 'walls' ? room.wall : room.floor;
     h = list.filter(x => !isBoxW(x.k) || (kind === 'w' ? ownsW(x.k) : ownsFl(x.k))).map(x => { const own = kind === 'w' ? ownsW(x.k) : ownsFl(x.k), on = cur === x.k, can = S.coins >= x.price;
@@ -11054,7 +11054,7 @@ function decoClick(e) {
   if (b.dataset.t) { DECO.tab = b.dataset.t; return renderDeco(); }
   // trying something on: an unbought thing goes in for a look (tapping the same card again takes it off)
   const tk = b.dataset.f ? ['f', b.dataset.f, placedF(pet.room, b.dataset.f) < copiesF(b.dataset.f) || !FURN[b.dataset.f].price] : b.dataset.w ? ['w', b.dataset.w, ownsW(b.dataset.w)] : b.dataset.fl ? ['fl', b.dataset.fl, ownsFl(b.dataset.fl)] : b.dataset.set ? ['s', b.dataset.set, !!S.owned['set-' + b.dataset.set]] : null;
-  if (tk && !tk[2] && tk[0] === 's' && BOX_SETS.includes(tk[1])) { toast(`Open lucky boxes to collect all the Christmas things. You have ${boxGot(tk[1])} of ${ROOM_SETS.find(x => x.k === tk[1]).pieces + 2}!`); return; }
+  if (tk && !tk[2] && tk[0] === 's' && BOX_SETS.includes(tk[1])) { toast(`Beat the weekend boss to collect all the Christmas things. You have ${boxGot(tk[1])} of ${ROOM_SETS.find(x => x.k === tk[1]).pieces + 2}!`); return; }
   if (tk && !tk[2]) { if (trying(tk[0], tk[1])) endTrial(false); else startTrial(pet, tk[0], tk[1]); renderDeco(); $('#sceneDeco').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (DECO.trial && (tk || ['decoAway', 'decoSetOff'].includes(b.id) || b.dataset.sell)) endTrial(false);
   if (b.id === 'decoFlip') { const it = pet.room.items[DECO.sel]; if (it) { it.f = it.f ? 0 : 1; useRoom(pet.room); ridersOf(pet.room, it).forEach(r => { r.x = 2 * it.x - r.x; clampItem(r); }); save(); SFX.tap(); } return; }   // things on top flip with it
@@ -12987,13 +12987,12 @@ function drawHearts(c, t, until, spots) {
 //   S.wk0  the week counting started (that week is only part counted, so it never sets a goal)
 //   S.wkg  { w, g, by: { id: usual week }, at }  the goal for week w, fixed the first time anyone opens the game that week
 //   S.wkc  the last week this player opened their lucky box;  S.wkWins  how many weeks the team reached the goal
-// Reaching the goal gives every player one lucky box: 4 Christmas things they don't have yet (the tree comes in the first one).
-// 16 things (14 pieces + wallpaper + floor) = 4 boxes; with the last one the whole Christmas Room is theirs.
-// When there is nothing left to find, a box holds coins instead.
+// Reaching the goal gives every player one lucky box: 3 shop things they don't have yet (clothes or furniture).
+// (The Christmas Room and the Christmas looks come only from the weekend boss, boss.js.) Nothing left to find: coins.
 // The goal is the team's usual week: each player's average over their last (up to) 4 full counted weeks, added up.
 // Before a player has a full counted week, their usual week is worked out from everything they have learned so far
 // (spelling words right + Brainpower words right + Chinese characters learned) over the weeks since they started.
-const TEAM_PRIZE = 30, WK_KEEP = 16, BOX_N = 4, BOX_SET = 'xmas', BOX_FIRST = 'xmastree';
+const TEAM_PRIZE = 30, WK_KEEP = 16, BOX_N = 3, BOX_SET = 'xmas', BOX_FIRST = 'xmastree';
 // everything in a box set: its pieces (f:key), its wallpaper (w:key) and floor (fl:key)
 function boxThings(sk) { const st = ROOM_SETS.find(x => x.k === sk); if (!st) return [];
   return [...new Set(st.items.map(i => 'f:' + i.k))].concat(['w:' + st.wall, 'fl:' + st.floor]); }
@@ -13004,16 +13003,11 @@ function boxThingInfo(t) { const [kind, k] = t.split(':');
   const x = (kind === 'w' ? WALLPAPERS : FLOORS).find(v => v.k === k);
   return { name: x.name + (kind === 'w' ? ' wallpaper' : ' floor'), img: `<span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + k)})"></span>` }; }
 function openLuckyBox() {
-  const left = boxThings(BOX_SET).filter(t => !hasBoxThing(t));
-  if (!left.length) { S.coins += TEAM_PRIZE; S.earned += TEAM_PRIZE; return { coins: TEAM_PRIZE, got: [] }; }
-  const pick = shuffle(left.filter(t => t !== 'f:' + BOX_FIRST)); if (left.includes('f:' + BOX_FIRST)) pick.unshift('f:' + BOX_FIRST);
-  const got = pick.slice(0, BOX_N), pet = S.pets[S.active];
-  got.forEach(t => { const [kind, k] = t.split(':'); S.owned[kind + '-' + k] = 1;
-    if (kind === 'f' && pet) { pet.room = pet.room || defaultRoom(); placeItem(pet.room, k, true); } });
-  if (boxThings(BOX_SET).every(hasBoxThing)) {                // all found: the whole room is theirs (the pieces now come with the set)
-    S.owned['set-' + BOX_SET] = 1; boxThings(BOX_SET).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
-  }
-  return { coins: 0, got };
+  const cl = SHOP.filter(i => (i.cat === 'clothes' || i.cat === 'costumes') && !i.legacy && !i.drop && i.price > 0 && !S.owned[i.id]).map(i => 'c:' + i.id);
+  const fu = FURN_LIST.filter(f => !f[8] && f[3] > 0 && !ownsF(f[0])).map(f => 'f:' + f[0]);
+  const got = shuffle(cl.concat(fu)).slice(0, BOX_N);
+  if (!got.length) { S.coins += TEAM_PRIZE; S.earned += TEAM_PRIZE; return { coins: TEAM_PRIZE, got: [] }; }
+  giveDrops(got); return { coins: 0, got };
 }
 function noteWeekWords(n) {
   const w = weekOf(today()); S.wk = S.wk || {}; if (!S.wk0) S.wk0 = w;
@@ -13070,17 +13064,14 @@ function renderTeamGoal() {
     <div class="tgwho">${T.got.map(x => `<span class="tgchip ${x.id === PROFILE.id ? 'me' : ''}"><b>${esc(x.name)}</b> ${x.n}</span>`).join('')}</div>
     ${done ? (opened ? `<p class="good">Goal reached! You opened this week's lucky box. A new goal starts on Monday.</p>`
         : `<p class="good">You did it together! Everyone on the team gets a lucky box.</p><button class="btn go big luckybtn" id="teamChest"><img src="${imgSrc('it-wrappedgifts')}" alt=""> Open my lucky box</button>`)
-      : `<p class="note">${T.g - T.total} more word${T.g - T.total === 1 ? '' : 's'} to go${T.got.length > 1 ? ', all together' : ''}. ${daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left.` : 'Last day!'} Reach it and everyone gets a lucky box${boxGot(BOX_SET) < boxThings(BOX_SET).length ? ` with ${BOX_N} Christmas surprises` : ''}!</p>`}
-    ${boxThings(BOX_SET).length ? `<p class="small">\ud83c\udf84 Christmas collection: <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole Christmas Room is yours!' : ''}</p>` : ''}
+      : `<p class="note">${T.g - T.total} more word${T.g - T.total === 1 ? '' : 's'} to go${T.got.length > 1 ? ', all together' : ''}. ${daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left.` : 'Last day!'} Reach it and everyone gets a lucky box with ${BOX_N} surprises!</p>`}
     <p class="muted small">Every word or Chinese character you get right in all rounds counts. The goal is your team's usual week${usual.length ? ` (${usual.join(', ')})` : ''}${T.part ? `, cut down to the last ${T.part} days because counting started this week` : ''}.</p>`;
   const b = $('#teamChest'); if (b) b.addEventListener('click', () => {
     if (S.wkc === T.W) return; S.wkc = T.W; S.wkWins = (S.wkWins || 0) + 1;
     const r = openLuckyBox(); save(); renderHud(); SFX.coin(); setTimeout(SFX.fanfare, 200);
-    const n = boxGot(BOX_SET), all = boxThings(BOX_SET).length, whole = !!S.owned['set-' + BOX_SET];
     openModal(`<h2 class="mtitle">Lucky box!</h2>${r.got.length ? `<p class="msub">You and your team reached ${T.g} words this week. Look what was inside:</p>
-      <div class="boxgot">${r.got.map((t, i) => { const x = boxThingInfo(t); return `<figure style="animation-delay:${0.25 + i * 0.45}s">${x.img}<figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>
-      <p class="center">\ud83c\udf84 Christmas collection: <b>${n} of ${all}</b></p>
-      <p class="center muted small">${whole ? 'You found everything! The whole Christmas Room is yours: put it on in Decorate.' : 'The new furniture is in your home now. Wallpaper and floors wait in Decorate.'}</p>`
+      <div class="boxgot">${r.got.map((t, i) => { const x = dropInfo(t); return `<figure style="animation-delay:${0.25 + i * 0.45}s"><div class="dropimg">${x.img}</div><figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>
+      <p class="center muted small">New furniture is in your home now; new clothes wait in your wardrobe.</p>`
       : `<p class="msub">You and your team reached ${T.g} words this week. Here is ${coinAmt(r.coins)} for you!</p>`}<button class="btn big go" id="tcOk">Yay!</button>`);
     $('#tcOk').addEventListener('click', () => closeModal(true)); renderTeamGoal();
   });
@@ -13141,8 +13132,8 @@ function initColl() {
 function renderCollButton() { const b = $('#collCount'); if (!b) return; try { const c = collCount(); b.textContent = `${c.own}/${c.all}`; } catch (e) { b.textContent = ''; } }
 // ================= WEEKEND BOSS (Dec 2026) =================
 // Saturday and Sunday a boss comes. Two players sit at one device and take turns, one word each, to knock down its health bar.
-//   Level 1: 15 words, opens when the team has got 150 words right this week (S.wk, goals.js). Drop: a Christmas look each (+ decorations).
-//   Level 2: 20 words, opens at 200 words and after level 1 is beaten. Drop: 2-3 decorations each.
+//   Level 1: 15 words, opens when the team has got 150 words right this week (S.wk, goals.js). Drop: a Christmas look each (weekends 1-3).
+//   Level 2: 20 words, opens at 200 words and after level 1 is beaten. Drop: 2-3 Christmas Room things each.
 // The words are each player's own words from this week: the ones missed most (and hardest) first; if there aren't enough,
 // random words from the hardest ones they spelled this week; then their hardest words ever.
 //   S.wkMiss  { '<Monday>': { id: rounds missed } }      S.wkSp  { '<Monday>': { id: 1 } } words spelled this week
@@ -13153,13 +13144,14 @@ function renderCollButton() { const b = $('#collCount'); if (!b) return; try { c
 const BOSS_FIRST_WEEK = '2026-12-21';                          // the first boss weekend is Dec 26-27
 const BOSS_LV = { 1: { need: 150, words: 15, name: 'Shadow Rex', kind: 'trex', look: { skin: 'midnight', hat: 'crown' } },
                   2: { need: 200, words: 20, name: 'Midnight Dragon', kind: 'dragon', look: { skin: 'midnight', hat: 'wizard' } } };
-// What bosses drop, per player: the 3 Christmas looks and 12 decorations (picked for each player from the shop's lights,
-// plants, cosy things and rugs, the same 12 every time) = 15 things, all found within the 5 boss weekends Dec 26 - Jan 24.
-// Level 1 gives a Christmas look while any are left, plus enough decorations to keep to the plan (1/5 of the 15 each weekend);
-// level 2 gives 2-3 more, so a team that beats both levels every weekend finds everything in 4 weekends, level 1 only in 5.
-// Anything already owned (bought) counts as found. With nothing left, a boss gives coins.
+// What bosses drop, per player: the 3 Christmas looks and the 16 Christmas Room things (14 pieces + wallpaper + floor),
+// found over the 5 boss weekends Dec 26 - Jan 24. Nothing of it is sold.
+//   weekends 1-3: level 1 = a Christmas look only, level 2 = 2-3 Christmas Room things
+//   weekend 4:    level 1 = 1-2 things (+ a look still missing), level 2 = 2-3 things
+//   weekend 5:    level 1 = all that is left but 2-3 kept for level 2, level 2 = the rest; later weekends: the first win gives the rest
+// Beating both levels every weekend leaves 7-10 things after weekend 3, 2-7 for weekend 5. With nothing left, a boss gives coins.
 const BOSS_CLOTHES = ['look-santa', 'look-elf', 'look-reindeer'];
-const BOSS_DECOR_GROUPS = ['lights', 'plants', 'cosy', 'rugs'], BOSS_DECOR_N = 12, BOSS_WEEKS = 5, BOSS_COINS = 30;
+const BOSS_COINS = 30;
 const bossSpellMode = m => !['labx', 'zh', 'zhplace', 'place'].includes(m || 'en');
 const okWord = w => w && /^[a-z']+$/i.test(w.w) && !String(w.id).startsWith('labx');
 function pruneWk(o) { const keep = shiftDay(weekOf(today()), -7); Object.keys(o).forEach(w => { if (w < keep) delete o[w]; }); }
@@ -13311,34 +13303,44 @@ function seeded(list, seed) {                                  // the same shuff
   let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a;
 }
-function bossPrizes(pid) {
-  const decor = FURN_LIST.filter(f => !f[8] && f[3] > 0 && BOSS_DECOR_GROUPS.includes(f[2]) && !/window|win$/i.test(f[1] + ' ' + f[0])).map(f => f[0]).sort();   // no windows
-  return { clothes: BOSS_CLOTHES.slice(), decor: seeded(decor, pid).slice(0, BOSS_DECOR_N) };
-}
+const rnd = (a, z) => a + Math.floor(Math.random() * (z - a + 1));
 function bossDropsFor(pid, st, lv, W) {
-  const owned = (st && st.owned) || {}, P = bossPrizes(pid);
-  const cl = P.clothes.filter(id => !owned[id]), dc = P.decor.filter(k => !owned['f-' + k]), R = cl.length + dc.length;
-  if (!R) return ['$:' + BOSS_COINS];
-  const total = P.clothes.length + P.decor.length, wk = Math.floor(daysBetween(BOSS_FIRST_WEEK, W) / 7) + 1;
-  const after = Math.max(0, total * (BOSS_WEEKS - wk) / BOSS_WEEKS);          // what may still be left after this weekend
-  const n = Math.min(R, lv === 1 ? Math.max(1, Math.ceil(R - after)) : 2 + (Math.random() < 0.5 ? 1 : 0));
-  const out = [], sc = shuffle(cl), sd = shuffle(dc);
-  if (lv === 1 && sc.length) out.push('c:' + sc.shift());   // level 1: a Christmas look first
-  while (out.length < n && sd.length) out.push('f:' + sd.shift());
-  while (out.length < n && sc.length) out.push('c:' + sc.shift());
-  return out;
+  const owned = (st && st.owned) || {};
+  const has = t => { const [kind, k] = t.split(':'); return owned['set-' + BOX_SET] || (kind === 'f' ? !!owned['f-' + k] : !!owned[kind + '-' + k]); };
+  const cl = shuffle(BOSS_CLOTHES.filter(id => !owned[id])).map(id => 'c:' + id);
+  const left = boxThings(BOX_SET).filter(t => !has(t)), dc = shuffle(left.filter(t => t !== 'f:' + BOX_FIRST));
+  if (left.includes('f:' + BOX_FIRST)) dc.unshift('f:' + BOX_FIRST);           // the tree comes first
+  if (!cl.length && !dc.length) return ['$:' + BOSS_COINS];
+  const wk = Math.floor(daysBetween(BOSS_FIRST_WEEK, W) / 7) + 1, out = [];
+  const things = n => { while (n-- > 0 && dc.length) out.push(dc.shift()); };
+  if (wk >= 6) { out.push(...cl, ...dc); return out; }                         // past the plan: everything at once
+  if (lv === 1) {
+    if (cl.length) out.push(cl.shift());
+    if (wk === 4) things(rnd(1, 2));
+    if (wk === 5) { out.push(...cl); things(dc.length - (dc.length > 3 ? rnd(2, 3) : 0)); }
+    if (wk <= 3 && !out.length) things(rnd(1, 2));                            // a look already owned: a Christmas thing instead
+  } else {
+    if (wk === 5) out.push(...cl, ...dc); else things(rnd(2, 3));
+    if (!out.length && cl.length) out.push(cl.shift());
+  }
+  return out.length ? out : ['$:' + BOSS_COINS];
 }
 function giveDrops(list) {                                    // into this player's save: clothes owned, decorations into the home
   const pet = S.pets[S.active];
   list.forEach(d => { const [kind, k] = [d.slice(0, 1), d.slice(2)];
     if (kind === '$') { S.coins += +k; S.earned += +k; }
     else if (kind === 'c') S.owned[k] = 1;
+    else if (kind === 'w' || d.startsWith('fl:')) S.owned[d.split(':')[0] + '-' + d.split(':')[1]] = 1;   // wallpaper / floor: waits in Decorate
     else if (FURN[k]) { S.owned['f-' + k] = boughtF(k) + 1; if (pet) { pet.room = pet.room || defaultRoom(); placeItem(pet.room, k, true); } } });
+  if (!S.owned['set-' + BOX_SET] && boxThings(BOX_SET).every(hasBoxThing)) {   // all 16: the whole Christmas Room (pieces come with the set)
+    S.owned['set-' + BOX_SET] = 1; boxThings(BOX_SET).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
+  }
 }
 function dropInfo(d, pet) {
   const kind = d.slice(0, 1), k = d.slice(2);
   if (kind === '$') return { name: '$' + k + ' coins', img: `<span class="bigcoin">${icon('coin', 'coin')}</span>` };
   if (kind === 'c') { const it = SHOP.find(i => i.id === k); return it ? { name: it.name, img: itemPreview(it, pet || undefined) } : { name: k, img: '' }; }
+  if (kind === 'w' || d.startsWith('fl:')) return boxThingInfo(d);
   return { name: FURN[k] ? FURN[k].name : k, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="">` };
 }
 function bossWin() {
@@ -13353,6 +13355,7 @@ function bossWin() {
     <div class="center"><img class="pxi bossbig down" src="${bossPic(lv)}" alt=""></div>
     ${B.players.map(p => `<h3>${esc(p.name)} got:</h3><div class="boxgot">${drops[p.id].map((d, i) => { const x = dropInfo(d, p.pet); return `<figure style="animation-delay:${0.3 + i * 0.4}s"><div class="dropimg">${x.img}</div><figcaption>${esc(x.name)}</figcaption></figure>`; }).join('')}</div>`).join('')}
     ${B.players.length > 1 ? `<p class="muted small center">${esc(B.players[1].name)}'s prize waits in ${esc(B.players[1].name)}'s game: it arrives the next time ${esc(B.players[1].name)} plays.</p>` : ''}
+    <p class="center small">\ud83c\udf84 Christmas Room: you have <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole room is yours! Put it on in Decorate.' : ''}</p>
     ${lv === 1 ? bossStatusHtml(next) : ''}
     <div class="row">${next.ready && next.lv === 2 ? '<button class="btn go big" id="bLv2">Fight level 2!</button>' : ''}<button class="btn" id="bHome">Home</button></div></div>`;
   const mate = B.players[1] ? B.players[1].id : null; BOSS = null;
