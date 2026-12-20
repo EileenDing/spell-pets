@@ -229,7 +229,8 @@ function giveDrops(list) {                                    // into this playe
     if (kind === '$') { S.coins += +k; S.earned += +k; }
     else if (kind === 'c') S.owned[k] = 1;
     else if (kind === 'w' || d.startsWith('fl:')) S.owned[d.split(':')[0] + '-' + d.split(':')[1]] = 1;   // wallpaper / floor: waits in Decorate
-    else if (FURN[k]) { S.owned['f-' + k] = boughtF(k) + 1; if (pet) { pet.room = pet.room || defaultRoom(); placeItem(pet.room, k, true); } } });
+    else if (FURN[k]) { const n = FURN[k].set ? setCountOf(k) : 1;              // a pair (the silk lanterns) comes as two
+      S.owned['f-' + k] = boughtF(k) + n; if (pet) { pet.room = pet.room || defaultRoom(); for (let i = 0; i < n; i++) placeItem(pet.room, k, true); } } });
   EVENTS.forEach(ev => {
     if (!S.owned['set-' + ev.set] && boxThings(ev.set).every(hasBoxThing)) {  // every room thing: the whole room (the pieces now come with the set)
       S.owned['set-' + ev.set] = 1; boxThings(ev.set).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
@@ -242,7 +243,8 @@ function dropInfo(d, pet) {
   if (kind === '$') return { name: '$' + k + ' coins', img: `<span class="bigcoin">${icon('coin', 'coin')}</span>` };
   if (kind === 'c') { const it = SHOP.find(i => i.id === k); return it ? { name: it.name, img: itemPreview(it, pet || undefined) } : { name: k, img: '' }; }
   if (kind === 'w' || d.startsWith('fl:')) return boxThingInfo(d);
-  return { name: FURN[k] ? FURN[k].name : k, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="">` };
+  const n = FURN[k] && FURN[k].set ? setCountOf(k) : 1;
+  return { name: FURN[k] ? FURN[k].name : k, img: `<img class="prev furn" src="${imgSrc('it-' + k)}" alt="">${n > 1 ? `<img class="prev furn pair" src="${imgSrc('it-' + k)}" alt="">` : ''}` };
 }
 function bossWin() {
   const B = BOSS, lv = B.lv, drops = {};

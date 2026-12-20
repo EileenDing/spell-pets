@@ -134,7 +134,9 @@ SHOP.forEach(i => { if (RETIRED.includes(i.id)) i.legacy = 1; });
 
 // how many of a piece a room may have: the ones bought (any number) plus one that comes with an owned set; free starter pieces: one
 const boughtF = k => { const v = S.owned['f-' + k]; return v ? (v === true ? 1 : +v) : 0; };
-const copiesF = k => { const F = FURN[k]; if (!F) return 0; return boughtF(k) + (F.set && F.set.some(s => !!S.owned['set-' + s]) ? 1 : 0) + (!F.price && !F.set ? 1 : 0); };
+// how many of a piece its room set has (most pieces 1; the Lunar New Year silk lanterns come as a pair)
+const setCountOf = k => { const F = FURN[k]; return Math.max(1, ...((F && F.set) || []).map(s => { const st = ROOM_SETS.find(x => x.k === s); return st ? st.items.filter(i => i.k === k).length : 1; })); };
+const copiesF = k => { const F = FURN[k]; if (!F) return 0; return boughtF(k) + (F.set && F.set.some(s => !!S.owned['set-' + s]) ? setCountOf(k) : 0) + (!F.price && !F.set ? 1 : 0); };
 const ownsF = k => copiesF(k) > 0;
 const placedF = (room, k) => room.items.filter(i => i.k === k).length;
 const ownsW = k => { const w = WALLPAPERS.find(x => x.k === k); return !!w && (!w.price || !!S.owned['w-' + k]); };

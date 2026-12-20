@@ -49,8 +49,8 @@ def background():
 PIECES = [
   ('moonwindow', 'Moon Window', 'rugs', 'wall', 196, 400, 306, None),
   ('plumpapercut', 'Plum Papercut', 'lights', 'floor', 64, 400, 232, 'moonwindow'),
-  ('silklantern', 'Silk Lantern', 'lights', 'ceil', 150, 238, 0, None),
-  ('fuplaque', 'Fu Plaque', 'lights', 'wall', 84, 606, 212, None),
+  ('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 150, 238, 0, None),     # a pair: one each side of the moon window
+  ('fuplaque', 'Fu Plaque', 'lights', 'wall', 84, 652, 212, None),
   ('cnyconsole', 'Carved Console', 'tables', 'floor', 96, 132, 408, None),
   ('plumvase', 'Plum Vase', 'plants', 'floor', 74, 96, 318, 'cnyconsole'),
   ('snackbox', 'Snack Box', 'cosy', 'floor', 50, 150, 318, 'cnyconsole'),
@@ -64,6 +64,8 @@ PIECES = [
   ('drumtable', 'Drum Table', 'tables', 'floor', 60, 708, 448, None),
   ('porcelaintea', 'Porcelain Tea Set', 'cosy', 'floor', 30, 708, 392, 'drumtable'),
 ]
+# the second of the pair (same piece, no entry of its own in the shop)
+EXTRA = [('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 150, 532, 0, None)]
 RUG_SQ = 0.6
 def rect(p):
     k, _, _, place, size, x, y, _ = p; im = Image.open(f'cut/it-{k}.png')
@@ -78,7 +80,7 @@ def compose():
         if p[3] == 'ceil': return WALL
         if p[7]: return rect(next(q for q in PIECES if q[0] == p[7]))[1][3] + 0.5
         return rect(p)[1][3]
-    for p in sorted(PIECES, key=z):
+    for p in sorted(PIECES + EXTRA, key=z):
         im, (x0, y0, x1, y1) = rect(p)
         r = im.resize((max(1, round((x1 - x0) * S2)), max(1, round((y1 - y0) * S2))), Image.LANCZOS)
         if p[3] == 'floor' and not p[7]:
@@ -100,6 +102,7 @@ if __name__ == '__main__':
         it = {'k': k, 'x': x, 'y': y}
         if on: it['on'] = on
         items.append(it)
+    for k, name, group, place, size, x, y, on in EXTRA: items.append({'k': k, 'x': x, 'y': y})
     room = {'k': 'cny', 'name': 'Lunar New Year Room', 'wall': 'cny', 'floor': 'cny', 'items': items, 'scene': 1, 'floorY': 380, 'wy': 380,
             'price': int(5 * round((80 + 10 * len(PIECES)) / 5)), 'pieces': len(PIECES), 'isNew': 1}
     out = os.path.join(here, '..', '..')
