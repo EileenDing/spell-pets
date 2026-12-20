@@ -125,11 +125,13 @@ function bossPickMate() {
   $('#bmCancel').addEventListener('click', () => closeModal(true));
   document.querySelectorAll('[data-mate]').forEach(b => b.addEventListener('click', () => { closeModal(true); bossStart(B.lv, b.dataset.mate); }));
 }
-// The fight: every word tried (right or wrong) is a turn, one player after the other. Every 6 turns (3 rounds of one
-// word each) the boss strikes back at one player, taking turns. Each player has 3 hearts (6 when playing alone), so
+// The fight: every word tried (right or wrong) is a turn, one player after the other. The boss strikes back at one
+// player (taking turns) every 3 words on level 1 (15 words) and every 4 words on level 2 (20 words): 5 strikes in a
+// fight with no misses, more for every miss. The count is one word early (strikes after words 2, 5, 8, 11, 14 on
+// level 1), so the fifth strike comes before the last word, not after the boss is already beaten. Each player has 3 hearts (6 when playing alone), so
 // 6 strikes knock out the team. A knocked-out player sits out and the partner takes their words. All knocked out: the
 // boss wins this time, and the fight can start again. A right word makes the boss flash and shake.
-const BOSS_STRIKE_EVERY = 6;
+const bossStrikeEvery = B => Math.max(1, Math.round(B.max / 5));
 let BOSS = null;
 function bossStart(lv, mateId) {
   const W = weekOf(today()), L = BOSS_LV[lv], mate = mateId ? PROFILES.find(p => p.id === mateId) : null, mst = mate ? friendSave(mate.id) : null;
@@ -145,7 +147,7 @@ function bossCur() { return BOSS.players[BOSS.turn]; }
 function bossNext(first) {
   if (!BOSS) return;
   if (BOSS.hp <= 0) return bossWin();
-  if (!first) { BOSS.tries++; if (BOSS.tries % BOSS_STRIKE_EVERY === 0) return bossStrike(); }
+  if (!first) { BOSS.tries++; if ((BOSS.tries + 1) % bossStrikeEvery(BOSS) === 0) return bossStrike(); }
   bossTurn(first);
 }
 function bossTurn(first) {
@@ -176,7 +178,7 @@ function bossLose() {
   $('#bAgain').addEventListener('click', () => bossStart(B.lv, B.mate)); $('#bHome').addEventListener('click', () => route('home'));
 }
 function renderBoss(strike) {
-  const B = BOSS, L = bossLv(B.lv), p = bossCur(), w = BY_ID[p.q[0]], next = BOSS_STRIKE_EVERY - B.tries % BOSS_STRIKE_EVERY;
+  const B = BOSS, L = bossLv(B.lv), p = bossCur(), w = BY_ID[p.q[0]], next = bossStrikeEvery(B) - (B.tries + 1) % bossStrikeEvery(B);
   $('#bossTitle').textContent = `Level ${B.lv}: ${L.name}`;
   const arena = `<div class="panel bossarena" id="bossArena">
       <div class="bosshp"><i style="width:${B.hp / B.max * 100}%"></i><span>${B.hp} / ${B.max}</span></div>
