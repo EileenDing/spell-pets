@@ -614,6 +614,14 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 @keyframes phurt { 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
 .strikein { margin: 0; color: #ffe9a8; font-size: 14px; }
 .strikemsg { text-align: center; font-size: 20px; font-weight: 700; color: #b3121f; margin: 14px 0; }
+/* the train station and the ride (Dec 2026) */
+.stationgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.stationgo { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; }
+.stationgo .sgi { font-size: 30px; line-height: 1.1; }
+.stationgo small { font-size: 13px; opacity: .8; }
+.stationgo.soon { opacity: .5; }
+.townbox.riding #townPlots { pointer-events: none; }
+.townbox.riding { cursor: pointer; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>

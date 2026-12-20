@@ -1,8 +1,9 @@
 // ================= PET TOWN (Dec 2026: one painted town that changes with the seasons) =================
 // One picture per season (assets/v23, packed to town/<season>.webp, loaded only when the map is shown).
 // Only your own house is in town now; the shops are on the shopping street at the bottom. The other places
-// (station, amusement park, square, rest corner, library, town tour) are "coming soon". Riverside Park is for
-// fishing and the Aquarium shows the fish (fish.js).
+// (square, rest corner, library, town tour) are "coming soon". Riverside Park is for fishing and the Aquarium
+// shows the fish (fish.js). The train station takes you anywhere by train, friends' towns too (through the tunnel;
+// its sign is only decoration now). Your house in town becomes the house you bought (your pet's), once you buy one.
 const TOWN_W = 1536, TOWN_H = 1024;
 // ---- which picture: Christmas Dec 1 - Jan 14, then the four seasons by 立春 / 立夏 / 立秋 / 立冬 ----
 // The day of each "start of season" solar term, by the usual 21st-century formula [Y*D + C] - L (Y = year % 100,
@@ -29,9 +30,8 @@ function townPic(k) {
 const TOWN_SPOTS = [
   { id: 'home', x0: 170, y0: 405, x1: 445, y1: 605, label: 'My House' },
   { id: 'mall', x0: 165, y0: 775, x1: 757, y1: 930, label: 'Pawprint Mall' },        // the shopping street: the mall's four shops inside
-  { id: 'friends', x0: 985, y0: 72, x1: 1122, y1: 128, label: "Friends' towns" },
   { id: 'aqua', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
-  { id: 'soon', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
+  { id: 'station', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
   { id: 'park', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Starloop Park' },
   { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
   { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
@@ -89,6 +89,9 @@ function drawTown(c, t) {
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   const pic = townPic(townSeason());
   if (pic) c.drawImage(pic, 0, 0, TOWN_W, TOWN_H); else { c.fillStyle = '#9fd36a'; c.fillRect(0, 0, TOWN_W, TOWN_H); }
+  const ex = townExtra(townSeason());
+  drawTownHouse(c, ex);
+  drawRide(c, t, ex);
   const PETS_T = townPets(), PH = 78;
   const order = PETS_T.map((pet, i) => ({ pet, i, w: WALKERS[i] || { x: TN.home[0], y: TN.home[1], dir: -1, wp: [] } })).sort((a, b) => a.w.y - b.w.y);
   order.forEach(({ pet, i, w }) => {
@@ -99,6 +102,124 @@ function drawTown(c, t) {
     c.save(); c.globalAlpha = .25; c.fillStyle = '#2a1d33'; c.beginPath(); c.ellipse(w.x, w.y + 4, 16, 5, 0, 0, Math.PI * 2); c.fill(); c.restore();
     drawPetSick(c, pet, () => { if (w.dir > 0) { c.save(); c.translate(x + PW, y); c.scale(-1, 1); c.drawImage(img, 0, 0, PW, PH); c.restore(); } else c.drawImage(img, x, y, PW, PH); }, w.x + PH * 0.32, y + PH * 0.15, PH * 0.32, t);
   });
+}
+// ---- extras for each season (assets/v27, town/extra-<season>.webp): the train, and my house painted out ----
+// [sx, sy, w, h, x on the map, y on the map]
+const TOWN_EXTRA = { trainpatch: [0, 0, 155, 65, 785, 250], engine: [0, 67, 81, 51, 792, 259], car: [0, 120, 63, 50, 871, 261],
+  homepatch: [0, 172, 235, 214, 215, 392], homefg: [0, 388, 260, 140, 160, 490] };
+const TOWN_EX_IMG = {};
+function townExtra(k) {
+  if (!TOWN_EX_IMG[k]) { const im = new Image(); im.decoding = 'async'; im.src = 'town/extra-' + k + '.webp'; TOWN_EX_IMG[k] = im; }
+  const im = TOWN_EX_IMG[k]; return im.complete && im.naturalWidth ? im : null;
+}
+const putExtra = (c, ex, k) => { const [sx, sy, w, h, x, y] = TOWN_EXTRA[k]; c.drawImage(ex, sx, sy, w, h, x, y, w, h); };
+// ---- my house: the bought house of my pet (the one out walking first), or of any pet that has one ----
+const HOUSE_IMG = {};
+function townHouse() {
+  const st = TOWN_OF ? (typeof friendSave === 'function' && friendSave(TOWN_OF)) : S; if (!st || !st.pets) return null;
+  const pets = st.pets, a = pets[st.active || 0], p = (a && a.house && HOUSES[a.house]) ? a : pets.find(q => q && q.house && HOUSES[q.house]);
+  if (!p) return null;
+  const k = 'house-' + p.house; if (!HOUSE_IMG[k]) { const im = new Image(); im.src = imgSrc(k); HOUSE_IMG[k] = im; }
+  const im = HOUSE_IMG[k]; return im.complete && im.naturalWidth ? im : null;
+}
+function drawTownHouse(c, ex) {
+  const H = townHouse(); if (!H || !ex) return;
+  putExtra(c, ex, 'homepatch');
+  const sc = Math.min(230 / H.width, 205 / H.height), w = H.width * sc, h = H.height * sc;   // standing where the painted house stood
+  c.drawImage(H, 328 - w / 2, 603 - h, w, h);
+  putExtra(c, ex, 'homefg');                                                                // the sign, mailbox and dog stay in front
+}
+// ---- the train: tap the station, pick where to go, and ride there along the tracks ----
+// The tracks, in map pixels (checked against the pictures; the same in every season). The train leaves the station
+// up the branch to the tunnel, then goes round the big loop clockwise (right side, bottom, left side, top).
+const RAIL_BRANCH = [[905, 284], [935, 266], [962, 236], [1000, 193], [1050, 160], [1100, 128], [1127, 98], [1133, 74]];
+const RAIL_LOOP = [[1133, 74], [1160, 95], [1250, 99], [1350, 110], [1430, 145], [1480, 195], [1505, 270], [1510, 400], [1510, 780], [1495, 860],
+  [1470, 915], [1430, 952], [1360, 967], [200, 967], [140, 950], [95, 915], [60, 870], [35, 810], [25, 740], [22, 400], [25, 280], [35, 215],
+  [60, 160], [110, 120], [190, 97], [290, 88], [390, 88], [490, 96]];
+const RIDES = [
+  { k: 'home', name: 'My House', zh: '\u6211\u7684\u5bb6', icon: '\ud83c\udfe0', stop: [22, 520], go: () => openRoom(S.active) },
+  { k: 'aqua', name: 'Aquarium', zh: '\u6c34\u65cf\u9986', icon: '\ud83d\udc33', stop: [190, 97], go: () => route('aqua') },
+  { k: 'park', name: 'Starloop Park', zh: '\u6e38\u4e50\u56ed', icon: '\ud83c\udfa1', stop: [1508, 330], go: () => openPlace('park') },
+  { k: 'fish', name: 'Riverside Park', zh: '\u6cb3\u6ee8\u516c\u56ed', icon: '\ud83c\udfa3', stop: [1510, 560], go: () => route('fish') },
+  { k: 'mall', name: 'Pawprint Mall', zh: '\u5546\u4e1a\u8857', icon: '\ud83d\udecd\ufe0f', stop: [450, 967], go: () => openPlace('mall') },
+  { k: 'friends', name: "Friends' towns", zh: '\u597d\u53cb\u5c0f\u9547', icon: '\ud83d\ude87', tunnel: true, go: () => route('friends') },
+  { k: 'lib', name: 'Library', zh: '\u56fe\u4e66\u9986', icon: '\ud83d\udcda', soon: true },
+  { k: 'tour', name: 'Town Tour', zh: '\u73af\u57ce\u89c2\u5149', icon: '\ud83d\uddfa\ufe0f', soon: true },
+];
+function openStation() {
+  SFX.tap();
+  openModal(`<h2 class="mtitle">\ud83d\ude82 Train Station</h2><p class="center muted">Where would you like to go? All aboard!</p>
+    <div class="stationgrid">${RIDES.map(r => `<button class="btn stationgo ${r.soon ? 'soon' : ''}" data-ride="${r.k}" ${r.soon ? 'aria-disabled="true"' : ''}>
+      <span class="sgi" aria-hidden="true">${r.icon}</span><b>${esc(r.name)}</b><small>${r.soon ? 'Coming soon' : r.zh}</small></button>`).join('')}</div>
+    <div class="row"><button class="btn" id="stClose">Stay here</button></div>`);
+  $('#stClose').addEventListener('click', () => closeModal(true));
+  $('#modalBody').querySelectorAll('[data-ride]').forEach(b => b.addEventListener('click', () => {
+    const r = RIDES.find(x => x.k === b.dataset.ride); if (!r) return;
+    if (r.soon) { SFX.tap(); toast(`The ${r.name} is coming soon!`); return; }
+    closeModal(true); startRide(r);
+  }));
+}
+// a path as points, with the distance along it to every point
+function railPath(pts) { const d = [0]; for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, d, len: d[d.length - 1] }; }
+function railAt(P, s) {
+  s = Math.max(0, Math.min(P.len, s)); let i = 1; while (i < P.d.length - 1 && P.d[i] < s) i++;
+  const a = P.pts[i - 1], b = P.pts[i], k = (s - P.d[i - 1]) / ((P.d[i] - P.d[i - 1]) || 1);
+  return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+function ridePath(r) {
+  if (r.tunnel) return railPath(RAIL_BRANCH.concat([[1135, 40], [1136, 74 - RIDE_GAP - 30]]));   // into the tunnel, the carriage too
+  let best = 0, bd = 1e9;                                                    // the point of the loop nearest the stop
+  for (let i = 1; i < RAIL_LOOP.length; i++) {
+    const a = RAIL_LOOP[i - 1], b = RAIL_LOOP[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+    const k = Math.max(0, Math.min(1, ((r.stop[0] - a[0]) * dx + (r.stop[1] - a[1]) * dy) / L2)), x = a[0] + dx * k, y = a[1] + dy * k;
+    const d = Math.hypot(r.stop[0] - x, r.stop[1] - y); if (d < bd) { bd = d; best = { i, x, y }; }
+  }
+  return railPath(RAIL_BRANCH.concat(RAIL_LOOP.slice(1, best.i), [[best.x, best.y]]));
+}
+let RIDE = null;
+const RIDE_GAP = 74;                                                         // engine to carriage, along the track
+function startRide(r) {
+  const P = ridePath(r), lead = RIDE_GAP + 12;                               // the carriage starts on the platform, behind the engine
+  const full = railPath([[905 - lead, 284]].concat(P.pts));
+  RIDE = { r, P: full, s0: lead, dur: Math.max(2.6, Math.min(7, (full.len - lead) / 620)), t0: 0, puffs: [], flip: {}, done: false };
+  $('.townbox').classList.add('riding'); SFX.tap();
+  toast(r.tunnel ? 'All aboard! Off through the tunnel to your friends\' towns!' : `All aboard! Next stop: ${r.name}!`);
+}
+function endRide() {
+  const R = RIDE; if (!R || R.done) return; R.done = true; RIDE = null;
+  const box = $('.townbox'); if (box) box.classList.remove('riding');
+  R.r.go();
+}
+// on a narrow screen the map scrolls sideways: keep the train in view
+function followTrain(p) {
+  const sc = document.querySelector('.townscroll'), cv = $('#townMap'); if (!sc || !cv || sc.scrollWidth <= sc.clientWidth + 2) return;
+  const x = p.x / TOWN_W * cv.clientWidth, want = Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, x - sc.clientWidth / 2));
+  sc.scrollLeft += (want - sc.scrollLeft) * 0.15;
+}
+function skipRide() { const R = RIDE; if (R && !R.done) { RIDE = null; R.done = true; $('.townbox').classList.remove('riding'); R.r.go(); } }
+function drawCar(c, ex, k, at, R, alpha) {
+  const [sx, sy, w, h] = TOWN_EXTRA[k], cs = Math.cos(at.ang);
+  let f = R.flip[k]; if (f === undefined || (f && cs < -0.35) || (!f && cs > 0.35)) f = R.flip[k] = cs >= 0;   // the picture faces left: mirrored when heading right
+  c.save(); c.globalAlpha = alpha; c.translate(at.x, at.y); c.rotate(f ? at.ang : at.ang - Math.PI); if (f) c.scale(-1, 1);
+  c.drawImage(ex, sx, sy, w, h, -w / 2, -h + 8, w, h); c.restore();
+}
+function drawRide(c, t, ex) {
+  const R = RIDE; if (!R || !ex) return;
+  if (!R.t0) R.t0 = t;
+  const u = Math.min(1, (t - R.t0) / 1000 / R.dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;   // speed up, slow down
+  const s = R.s0 + (R.P.len - R.s0) * e, eng = railAt(R.P, s), car = railAt(R.P, s - RIDE_GAP);
+  putExtra(c, ex, 'trainpatch');                                             // the station, empty while the train is away
+  // smoke from the chimney
+  if (u < 1 && (!R.lastPuff || t - R.lastPuff > 110)) { R.lastPuff = t; R.puffs.push({ x: eng.x + Math.cos(eng.ang) * 22, y: eng.y + Math.sin(eng.ang) * 22 - 50, t }); }
+  R.puffs = R.puffs.filter(p => t - p.t < 1200);
+  c.save(); R.puffs.forEach(p => { const a = (t - p.t) / 1200; c.globalAlpha = (1 - a) * .7 * (R.r.tunnel ? Math.max(0, Math.min(1, (p.y + 50 - 48) / 26)) : 1); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(p.x + a * 10, p.y - a * 30, 6 + a * 14, 0, Math.PI * 2); c.fill(); }); c.restore();
+  const bump = Math.floor(t / 90) % 2;
+  const inTunnel = p => R.r.tunnel ? Math.max(0, Math.min(1, (p.y - 48) / 26)) : 1;   // fading into the dark of the tunnel
+  drawCar(c, ex, 'car', { ...car, y: car.y - bump }, R, inTunnel(car));
+  drawCar(c, ex, 'engine', { ...eng, y: eng.y - (1 - bump) }, R, inTunnel(eng));
+  followTrain(eng);
+  if (u >= 1 && !R.endAt) R.endAt = t;
+  if (R.endAt && t - R.endAt > (R.r.tunnel ? 600 : 450)) endRide();
 }
 function drawSpriteScaled(c, rows, pal, x, y, s) {
   for (let r = 0; r < rows.length; r++) for (let k = 0; k < rows[r].length; k++) { const col = pal[rows[r][k]]; if (!col || rows[r][k] === '.') continue; c.fillStyle = col; c.fillRect(Math.round(x + k * s), Math.round(y + r * s), s, s); }

@@ -1316,14 +1316,14 @@ function renderTown() {
     return `<button class="plot quiet ${b.id === 'shop' ? 'shopspot' : ''}" data-tspot="${TOWN_SPOTS.indexOf(b)}" style="${st}" aria-label="${esc(b.id === 'soon' ? label + ' (coming soon)' : label)}"><span class="plotname">${esc(label)}</span></button>`;
   }).join('');
   $('#townNote').innerHTML = TOWN_OF ? `Tap ${esc(owner)}'s house and your ${esc((mine || {}).name || 'pet')} will go and visit!`
-    : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. More places are opening soon!';
+    : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. Ride the train from the station to anywhere, your friends\' towns too!';
   $('#townNote').innerHTML += '<span class="swipehint"> Swipe the map sideways to see all of it.</span>';
 }
 function townSpotClick(b) {
   const s = TOWN_SPOTS[+b.dataset.tspot]; if (!s) return;
   if (s.id === 'home') { if (TOWN_OF) { const st = friendSave(TOWN_OF); return openVisit(TOWN_OF, (st && st.active) || 0); } return openRoom(S.active); }
   if (s.id === 'shop') { shopTab = s.tab; return route('shop'); }
-  if (s.id === 'friends') return route('friends');
+  if (s.id === 'station') return openStation();
   if (s.id === 'fish' || s.id === 'aqua') return route(s.id);
   if (s.id === 'mall' || s.id === 'park') return openPlace(s.id);
   SFX.tap(); toast(`The ${s.label} is coming soon!`);
@@ -1381,6 +1381,7 @@ function boot() {
   wireDeco();
   $('#townWho').addEventListener('click', e => { const b = e.target.closest('[data-townof]'); if (!b) return; showTownOf(b.dataset.townof || null); SFX.tap(); renderTown(); });
   $('#townPlots').addEventListener('click', e => { const b = e.target.closest('[data-tspot]'); if (b) townSpotClick(b); });
+  $('.townbox').addEventListener('click', () => { if (RIDE) skipRide(); });   // tap the map during a ride: you're there
   $('#challenges').addEventListener('click', e => { const b = e.target.closest('[data-chal]'); if (b) { chalId = b.dataset.chal; route('chal'); } });
   $('#chalBody').addEventListener('click', e => { if (e.target.closest('[data-back-home]')) return route('home'); if (chalId === 'lab' && labClick(e)) return; const cp = e.target.closest('[data-chpart]'); if (chalId === 'en' && cp) return startChal(+cp.dataset.chpart); zhHubClick(e); });
   $('#chalBody').addEventListener('change', e => { if (e.target.id === 'zhVoicePick') { S.zhVoice = e.target.value; save(); ZHVOICE = zhVoices().find(v => v.name === S.zhVoice) || ZHVOICE; zhVoiceDemo(); } });
@@ -1452,7 +1453,7 @@ function boot() {
       if (home.offsetParent) drawRoom(hc, t, S.pets[S.active], { id: 'home' });
       if (room.offsetParent) drawRoom(rc, t, S.pets[roomIdx], { id: 'room' });
       if (deco.offsetParent) drawRoom(dc, t, S.pets[DECO.pet], { id: 'deco', still: true, sel: DECO.sel >= 0 ? DECO.sel : null, dragging: DECO.drag ? DECO.drag.i : -1 });
-      if (town.offsetParent) drawTown(tc, t); else townLast = 0;
+      if (town.offsetParent) drawTown(tc, t); else { townLast = 0; if (RIDE) { RIDE = null; $('.townbox').classList.remove('riding'); } }   // left town mid-ride: the train is back
     }
     requestAnimationFrame(loop);
   })(0);
