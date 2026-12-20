@@ -4,6 +4,7 @@ from scipy import ndimage
 SPECIAL = ['crown', 'sunglasses', 'wizard', 'party', 'wuxialight', 'moneybag', 'mermaid', 'unicorn', 'ming', 'wuxia', 'cinderella', 'snowwhite', 'donut', 'hunter', 'jungle', 'army', 'gentleman', 'lady', 'pharaoh', 'peterpan', 'dino', 'octocos']
 EVERYDAY = ['wingcape', 'fernkerchief', 'rescuevest', 'yarnberet', 'shellmantle', 'bunnyhood', 'mudponcho', 'seedapron', 'vinesash', 'spikecape', 'scalecollar', 'feathercape', 'moonreadercap', 'citrusrobe', 'strawhat', 'bluecap', 'bowtie', 'roundglasses', 'redscarf', 'backpack', 'overalls', 'raincoat', 'orangehead', 'lotushat', 'checkscarf', 'swimring', 'crossbag']
 XMAS = ['santa', 'elf', 'reindeer']                     # Christmas looks (assets/v22), dropped by the weekend boss
+CNY = ['general', 'official', 'emperor']                # Lunar New Year looks (assets/v24), dropped by the weekend boss
 PAGES = ['dragon', 'dinosaur', 'dog', 'cat', 'turtle', 'rabbit', 'pig', 'rat', 'monkey', 'trex', 'snake', 'parrot', 'owl', 'capybara', 'frog', 'octopus']
 def runs(idx, gap=4):
     out = []

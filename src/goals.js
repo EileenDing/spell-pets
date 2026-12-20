@@ -8,7 +8,7 @@
 // The goal is the team's usual week: each player's average over their last (up to) 4 full counted weeks, added up.
 // Before a player has a full counted week, their usual week is worked out from everything they have learned so far
 // (spelling words right + Brainpower words right + Chinese characters learned) over the weeks since they started.
-const WK_KEEP = 16, BOX_SET = 'xmas', BOX_FIRST = 'xmastree';   // the Christmas Room set the boss gives out (its tree first)
+const WK_KEEP = 16;
 // everything in a box set: its pieces (f:key), its wallpaper (w:key) and floor (fl:key)
 function boxThings(sk) { const st = ROOM_SETS.find(x => x.k === sk); if (!st) return [];
   return [...new Set(st.items.map(i => 'f:' + i.k))].concat(['w:' + st.wall, 'fl:' + st.floor]); }

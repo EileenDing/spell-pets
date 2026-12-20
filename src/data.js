@@ -2416,6 +2416,8 @@ const SHOP = [
    .map(([k,n,p])=>({id:'look-'+k, cat:'clothes', slot:'look', key:k, name:n, price:p})),
  // Christmas looks (Dec 2026): never sold, only dropped by the weekend boss (boss.js)
  ...[['santa','Santa Suit',30],['elf','Elf Outfit',30],['reindeer','Reindeer Cape',30]].map(([k,n,p])=>({id:'look-'+k, cat:'clothes', slot:'look', key:k, name:n, price:p, drop:1})),
+ // Lunar New Year looks (Dec 2026): never sold, dropped by the weekend boss once the Christmas prizes are all found
+ ...[['general',"General's Armor",30],['official','Court Official Robe',30],['emperor','Emperor Robe',30]].map(([k,n,p])=>({id:'look-'+k, cat:'clothes', slot:'look', key:k, name:n, price:p, drop:1})),
  ...POTIONS.map(([k, name, , , , price]) => ({id:'food-'+k, cat:'food', key:k, name, price})),
  ...FOOD_LIST.map(([k, name, price]) => ({id:'food-'+k, cat:'food', key:k, name, price})),
  {id:'home-cottage', cat:'shelter', key:'cottage', name:'Log Cabin', price:60},

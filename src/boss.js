@@ -19,8 +19,30 @@ const BOSS_LV = { 1: { need: 150, words: 15, name: 'Shadow Rex', kind: 'trex', l
 //   weekend 5:    level 1 = 2-3 things (+ any look still missing), level 2 = all the rest
 //   weekend 6:    a spare weekend for a missed fight: level 1 = all that is left but 2-3 kept for level 2, level 2 = the rest
 // After that (or with nothing left) a boss gives coins.
-const BOSS_CLOTHES = ['look-santa', 'look-elf', 'look-reindeer'];
-const BOSS_COINS = 30, BOSS_XMAS_WEEKS = 6;
+// The prize seasons, one after another for each player: Lunar New Year starts the weekend after that player has
+// found every Christmas prize (or after the Christmas weekends are over), with the same plan and its own 6 weekends.
+//   S.evDone { <season>: the week the last of its prizes came }
+const EVENTS = [
+  { k: 'xmas', name: 'Christmas', icon: '\ud83c\udf84', looks: ['look-santa', 'look-elf', 'look-reindeer'], set: 'xmas', first: 'xmastree', weeks: 6 },
+  { k: 'cny', name: 'Lunar New Year', icon: '\ud83e\udde7', looks: ['look-general', 'look-official', 'look-emperor'], set: 'cny', first: 'silklantern', weeks: 6,
+    boss: { 1: { name: 'Little Nian', kind: 'trex', look: { look: 'general' } }, 2: { name: 'Great Nian', kind: 'dragon', look: { look: 'emperor' } } } },
+];
+const BOSS_COINS = 30;
+function evOwns(owned, ev, t) { const [kind, k] = t.split(':'); return !!owned['set-' + ev.set] || (kind === 'f' ? !!owned['f-' + k] : !!owned[kind + '-' + k]); }
+const evComplete = (st, ev) => { const o = (st && st.owned) || {}; return ev.looks.every(id => o[id]) && boxThings(ev.set).every(t => evOwns(o, ev, t)); };
+// which season's prizes this player is on in week W, and its weekend number (null: none right now)
+function playerEvent(st, W) {
+  let start = BOSS_FIRST_WEEK;
+  for (const ev of EVENTS) {
+    if (W < start) return null;
+    const end = shiftDay(start, 7 * (ev.weeks - 1)), done = evComplete(st, ev);
+    if (!done && W <= end) return { ev, wk: Math.floor(daysBetween(start, W) / 7) + 1 };
+    start = shiftDay(done ? (((st && st.evDone) || {})[ev.k] || start) : end, 7);
+  }
+  return null;
+}
+const hostEvent = () => { const e = PROFILE ? playerEvent(S, weekOf(today())) : null; return e ? e.ev : null; };
+const bossLv = lv => { const ev = hostEvent(); return (ev && ev.boss && ev.boss[lv]) ? { ...BOSS_LV[lv], ...ev.boss[lv] } : BOSS_LV[lv]; };
 const bossSpellMode = m => !['labx', 'zh', 'zhplace', 'place'].includes(m || 'en');
 const okWord = w => w && /^[a-z']+$/i.test(w.w) && !String(w.id).startsWith('labx');
 function pruneWk(o) { const keep = shiftDay(weekOf(today()), -7); Object.keys(o).forEach(w => { if (w < keep) delete o[w]; }); }
@@ -67,11 +89,11 @@ function bossStatusHtml(B) {
   if (!B.open) return `<p class="note">A boss comes on Saturday! Your team has <b>${B.total}</b> words this week. ${more(1) ? `<b>${more(1)}</b> more wake level 1` : 'Level 1 is ready'}${more(2) ? `, <b>${more(2)}</b> more open level 2.` : ' and level 2 is ready too!'}</p>`;
   if (!B.lv) return `<p class="good">You beat both bosses this weekend! A new boss comes next Saturday.</p>`;
   if (B.lv === 1 && !B.ready) return `<p class="note">The boss is here, but it's still asleep. Your team needs <b>${more(1)}</b> more word${more(1) === 1 ? '' : 's'} this week to wake level 1 (${B.total} of ${BOSS_LV[1].need}).</p>`;
-  if (B.lv === 1) return `<p class="note"><b>Level 1: ${BOSS_LV[1].name}</b> is here! Sit together and take turns: ${BOSS_LV[1].words} words knock it out.${more(2) ? ` <b>${more(2)}</b> more words this week open level 2.` : ' Level 2 is open too!'}</p>`;
+  if (B.lv === 1) return `<p class="note"><b>Level 1: ${bossLv(1).name}</b> is here! Sit together and take turns: ${BOSS_LV[1].words} words knock it out.${more(2) ? ` <b>${more(2)}</b> more words this week open level 2.` : ' Level 2 is open too!'}</p>`;
   if (!B.ready) return `<p class="note">You beat level 1! You need <b>${more(2)}</b> more word${more(2) === 1 ? '' : 's'} this week to open <b>level 2</b> (${B.total} of ${BOSS_LV[2].need}). Play a session, then come back before Sunday ends!</p>`;
-  return `<p class="note"><b>Level 2: ${BOSS_LV[2].name}</b> is open! ${BOSS_LV[2].words} words knock it out.</p>`;
+  return `<p class="note"><b>Level 2: ${bossLv(2).name}</b> is open! ${BOSS_LV[2].words} words knock it out.</p>`;
 }
-const bossPic = lv => petURL({ kind: BOSS_LV[lv].kind, ...BOSS_LV[lv].look });
+const bossPic = lv => { const L = bossLv(lv); return petURL({ kind: L.kind, ...L.look }); };
 function renderBossPanel() {
   const box = $('#bossPanel'); if (!box || !PROFILE) return;
   let B; try { B = bossWeek(); } catch (e) { console.warn('boss', e); box.hidden = true; return; }
@@ -120,7 +142,7 @@ function bossNext(first) {
   BOSS.typed = ''; BOSS.busy = false; renderBoss();
 }
 function renderBoss() {
-  const B = BOSS, L = BOSS_LV[B.lv], p = bossCur(), w = BY_ID[p.q[0]];
+  const B = BOSS, L = bossLv(B.lv), p = bossCur(), w = BY_ID[p.q[0]];
   $('#bossTitle').textContent = `Level ${B.lv}: ${L.name}`;
   $('#bossBody').innerHTML = `<div class="panel bossarena">
       <div class="bosshp"><i style="width:${B.hp / B.max * 100}%"></i><span>${B.hp} / ${B.max}</span></div>
@@ -182,21 +204,19 @@ function wireLuckyBoxes(root) {
 }
 const rnd = (a, z) => a + Math.floor(Math.random() * (z - a + 1));
 function bossDropsFor(pid, st, lv, W) {
-  const owned = (st && st.owned) || {};
-  const has = t => { const [kind, k] = t.split(':'); return owned['set-' + BOX_SET] || (kind === 'f' ? !!owned['f-' + k] : !!owned[kind + '-' + k]); };
-  const cl = shuffle(BOSS_CLOTHES.filter(id => !owned[id])).map(id => 'c:' + id);
-  const left = boxThings(BOX_SET).filter(t => !has(t)), dc = shuffle(left.filter(t => t !== 'f:' + BOX_FIRST));
-  if (left.includes('f:' + BOX_FIRST)) dc.unshift('f:' + BOX_FIRST);           // the tree comes first
-  if (!cl.length && !dc.length) return ['$:' + BOSS_COINS];
-  const wk = Math.floor(daysBetween(BOSS_FIRST_WEEK, W) / 7) + 1, out = [];
+  const owned = (st && st.owned) || {}, E = playerEvent(st, W);
+  if (!E) return ['$:' + BOSS_COINS];                                         // between seasons, or all found
+  const { ev, wk } = E, out = [];
+  const cl = shuffle(ev.looks.filter(id => !owned[id])).map(id => 'c:' + id);
+  const left = boxThings(ev.set).filter(t => !evOwns(owned, ev, t)), dc = shuffle(left.filter(t => t !== 'f:' + ev.first));
+  if (left.includes('f:' + ev.first)) dc.unshift('f:' + ev.first);           // its first thing (the tree, the lantern) comes first
   const things = n => { while (n-- > 0 && dc.length) out.push(dc.shift()); };
-  if (wk > BOSS_XMAS_WEEKS) return ['$:' + BOSS_COINS];                         // the Christmas prizes are over
   if (lv === 1) {
     if (cl.length) out.push(...(wk >= 5 ? cl.splice(0) : [cl.shift()]));    // a look (from weekend 5 on: any still missing)
     if (wk === 4) things(rnd(1, 2));
     if (wk === 5) things(rnd(2, 3));
-    if (wk === 6) things(dc.length - (dc.length > 3 ? rnd(2, 3) : 0));
-    if (wk <= 3 && !out.length) things(rnd(1, 2));                            // a look already owned: a Christmas thing instead
+    if (wk >= 6) things(dc.length - (dc.length > 3 ? rnd(2, 3) : 0));
+    if (wk <= 3 && !out.length) things(rnd(1, 2));                            // a look already owned: a room thing instead
   } else {
     if (wk >= 5) out.push(...cl, ...dc); else things(rnd(2, 3));
     if (!out.length && cl.length) out.push(cl.shift());
@@ -210,9 +230,12 @@ function giveDrops(list) {                                    // into this playe
     else if (kind === 'c') S.owned[k] = 1;
     else if (kind === 'w' || d.startsWith('fl:')) S.owned[d.split(':')[0] + '-' + d.split(':')[1]] = 1;   // wallpaper / floor: waits in Decorate
     else if (FURN[k]) { S.owned['f-' + k] = boughtF(k) + 1; if (pet) { pet.room = pet.room || defaultRoom(); placeItem(pet.room, k, true); } } });
-  if (!S.owned['set-' + BOX_SET] && boxThings(BOX_SET).every(hasBoxThing)) {   // all 16: the whole Christmas Room (pieces come with the set)
-    S.owned['set-' + BOX_SET] = 1; boxThings(BOX_SET).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
-  }
+  EVENTS.forEach(ev => {
+    if (!S.owned['set-' + ev.set] && boxThings(ev.set).every(hasBoxThing)) {  // every room thing: the whole room (the pieces now come with the set)
+      S.owned['set-' + ev.set] = 1; boxThings(ev.set).forEach(t => { if (t.startsWith('f:')) delete S.owned['f-' + t.slice(2)]; });
+    }
+    S.evDone = S.evDone || {}; if (!S.evDone[ev.k] && evComplete(S, ev)) S.evDone[ev.k] = weekOf(today());   // the next season starts next weekend
+  });
 }
 function dropInfo(d, pet) {
   const kind = d.slice(0, 1), k = d.slice(2);
@@ -230,11 +253,12 @@ function bossWin() {
   save(); renderHud(); SFX.fanfare();
   B.players.slice(1).forEach(p => giveDropsTo(p.id, drops[p.id], B.W + ':' + lv));   // the partner sat right here: their prize goes straight into their save
   const next = bossWeek();
-  $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">You beat ${esc(BOSS_LV[lv].name)}!</h2>
+  $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">You beat ${esc(bossLv(lv).name)}!</h2>
     <div class="center"><img class="pxi bossbig down" src="${bossPic(lv)}" alt=""></div>
     <div class="lboxes">${B.players.map(p => `<div><h3 class="center">${esc(p.name)}'s lucky box</h3>${luckyBoxHtml(drops[p.id], p.pet)}</div>`).join('')}</div>
     ${B.players.length > 1 ? `<p class="muted small center">${esc(B.players[1].name)}'s prizes are already in ${esc(B.players[1].name)}'s game.</p>` : ''}
-    <p class="center small">\ud83c\udf84 Christmas Room: you have <b>${boxGot(BOX_SET)} of ${boxThings(BOX_SET).length}</b>${S.owned['set-' + BOX_SET] ? ' \u2014 the whole room is yours! Put it on in Decorate.' : ''}</p>
+    ${B.players.map(p => { const st = p.id === PROFILE.id ? S : null, E = st && EVENTS.find(ev => !evComplete(st, ev) || ev === EVENTS[EVENTS.length - 1]);
+      return E ? `<p class="center small">${E.icon} ${esc(p.name)}'s ${esc(E.name)} prizes: <b>${E.looks.filter(id => st.owned[id]).length} of ${E.looks.length}</b> looks, <b>${boxGot(E.set)} of ${boxThings(E.set).length}</b> room things${S.owned['set-' + E.set] ? ' \u2014 the whole room is theirs!' : ''}</p>` : ''; }).join('')}
     ${lv === 1 ? bossStatusHtml(next) : ''}
     <div class="row">${next.ready && next.lv === 2 ? '<button class="btn go big" id="bLv2">Fight level 2!</button>' : ''}<button class="btn" id="bHome">Home</button></div></div>`;
   const mate = B.players[1] ? B.players[1].id : null; BOSS = null;

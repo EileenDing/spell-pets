@@ -85,7 +85,7 @@ FURN_LIST.forEach(f => { if (f[3]) f[3] = Math.round(f[3] * FURN_PRICE_UP); });
     f[3] = Math.round(Math.max(q.lo, Math.min(q.hi, q.mp + q.sl * (f[5] - q.ms))) * 1.1); });
 })();
 // Christmas things come only from the weekend boss (boss.js), never from the shop
-const BOX_SETS = ['xmas'];
+const BOX_SETS = ['xmas', 'cny'];
 FURN_LIST.forEach(f => { if (f[8] && f[8].some(x => BOX_SETS.includes(x))) f[3] = 0; });
 const isBoxW = k => BOX_SETS.includes(k);                     // the box sets' own wallpaper and floor share the set's key
 const FURN = {}; FURN_LIST.forEach(([k, name, group, price, place, size, x, y, set]) => { FURN[k] = { k, name, group, price, place, size, x, y, set }; });
@@ -561,7 +561,7 @@ function renderShop() {
     h = note('A whole finished room in one go. Every piece can be moved in Decorate, and you can switch sets there any time.') + `<div class="shopgrid wide">${ROOM_SETS.map(st => {
       const p = setPrice(st);
       return `<div class="card set">${st.isNew && !S.owned['set-' + st.k] ? '<span class="newtag">New</span>' : ''}<div class="prevbox tall"><img class="prev theme" src="${imgSrc('setprev-' + st.k)}" alt=""></div><b>${st.name}</b><span class="muted small">${S.owned['set-' + st.k] ? 'Yours' : BOX_SETS.includes(st.k) ? `Boss prize \u00b7 ${boxGot(st.k)} of ${st.pieces + 2} found` : st.pieces + ' pieces + wallpaper + floor'}</span>
-        ${tp && BOX_SETS.includes(st.k) && !S.owned['set-' + st.k] ? `<span class="muted small">Win all 16 things from the weekend boss to get the whole room!</span>` : tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
+        ${tp && BOX_SETS.includes(st.k) && !S.owned['set-' + st.k] ? `<span class="muted small">Win all ${st.pieces + 2} things from the weekend boss to get the whole room!</span>` : tp ? `<button class="btn buy ${S.coins >= p ? 'go' : 'off'}" data-buy="s:${st.k}">${p ? `${icon('coin', 'coin')} $${p}` : 'Use this look'}</button>` : ''}</div>`; }).join('')}</div>`;
   } else {
     const forKind = (S.pets[shopPet] || me || {}).kind;
     const items = SHOP.filter(i => i.cat === shopTab && !i.legacy && (!i.drop || S.owned[i.id]) && (!i.petKind || (shopTab === 'skins' ? i.petKind === forKind : S.pets.some(p => p.kind === i.petKind))));   // a pet's own skins show only under that pet
@@ -728,7 +728,7 @@ function decoClick(e) {
   if (b.dataset.t) { DECO.tab = b.dataset.t; return renderDeco(); }
   // trying something on: an unbought thing goes in for a look (tapping the same card again takes it off)
   const tk = b.dataset.f ? ['f', b.dataset.f, placedF(pet.room, b.dataset.f) < copiesF(b.dataset.f) || !FURN[b.dataset.f].price] : b.dataset.w ? ['w', b.dataset.w, ownsW(b.dataset.w)] : b.dataset.fl ? ['fl', b.dataset.fl, ownsFl(b.dataset.fl)] : b.dataset.set ? ['s', b.dataset.set, !!S.owned['set-' + b.dataset.set]] : null;
-  if (tk && !tk[2] && tk[0] === 's' && BOX_SETS.includes(tk[1])) { toast(`Beat the weekend boss to collect all the Christmas things. You have ${boxGot(tk[1])} of ${ROOM_SETS.find(x => x.k === tk[1]).pieces + 2}!`); return; }
+  if (tk && !tk[2] && tk[0] === 's' && BOX_SETS.includes(tk[1])) { toast(`Beat the weekend boss to collect all the things for this room. You have ${boxGot(tk[1])} of ${ROOM_SETS.find(x => x.k === tk[1]).pieces + 2}!`); return; }
   if (tk && !tk[2]) { if (trying(tk[0], tk[1])) endTrial(false); else startTrial(pet, tk[0], tk[1]); renderDeco(); $('#sceneDeco').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (DECO.trial && (tk || ['decoAway', 'decoSetOff'].includes(b.id) || b.dataset.sell)) endTrial(false);
   if (b.id === 'decoFlip') { const it = pet.room.items[DECO.sel]; if (it) { it.f = it.f ? 0 : 1; useRoom(pet.room); ridersOf(pet.room, it).forEach(r => { r.x = 2 * it.x - r.x; clampItem(r); }); save(); SFX.tap(); } return; }   // things on top flip with it
