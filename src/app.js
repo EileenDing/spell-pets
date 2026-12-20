@@ -652,9 +652,9 @@ function route(name) {
   if (name === 'who') $('#whoBack').hidden = !PROFILE;
   if (name !== 'deco' && DECO.trial) endTrial(false);        // leaving the room shop takes off anything only tried on
   if (name !== 'shop') TRY = null;
-  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll', 'boss', 'fish', 'aqua'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
+  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll', 'boss', 'fish', 'aqua', 'place'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
   renderHud();
-  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua();
+  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua(); else if (name === 'place') renderPlace();
   window.scrollTo(0, 0);
 }
 function renderHud() {
@@ -1310,13 +1310,13 @@ function renderTown() {
   $('#townTitle').textContent = TOWN_OF ? `${owner}'s Pet Town` : 'Pet Town';
   $('#townWho').innerHTML = mates.length ? chip('My town', !TOWN_OF, 'data-townof=""') + mates.map(p => chip(`${p.name}'s town`, TOWN_OF === p.id, `data-townof="${esc(p.id)}"`, icon('heart', 'tiny'))).join('') : '';
   const fst = TOWN_OF && friendSave(TOWN_OF), mine = S.pets[S.active];
-  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'fish' || b.id === 'aqua') && b.not !== townSeason()).map((b, i) => {
+  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'fish' || b.id === 'aqua' || b.id === 'park') && b.not !== townSeason()).map((b, i) => {
     const st = `left:${pct(b.x0, TOWN_W)};top:${pct(b.y0, TOWN_H)};width:${pct(b.x1 - b.x0, TOWN_W)};height:${pct(b.y1 - b.y0, TOWN_H)}`;
     const label = b.id === 'home' ? (TOWN_OF ? `${owner}'s house` : b.label) : b.label;
     return `<button class="plot quiet ${b.id === 'shop' ? 'shopspot' : ''}" data-tspot="${TOWN_SPOTS.indexOf(b)}" style="${st}" aria-label="${esc(b.id === 'soon' ? label + ' (coming soon)' : label)}"><span class="plotname">${esc(label)}</span></button>`;
   }).join('');
   $('#townNote').innerHTML = TOWN_OF ? `Tap ${esc(owner)}'s house and your ${esc((mine || {}).name || 'pet')} will go and visit!`
-    : 'Tap your house to go inside, or a shop on the shopping street. More places are opening soon!';
+    : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. More places are opening soon!';
   $('#townNote').innerHTML += '<span class="swipehint"> Swipe the map sideways to see all of it.</span>';
 }
 function townSpotClick(b) {
@@ -1325,6 +1325,7 @@ function townSpotClick(b) {
   if (s.id === 'shop') { shopTab = s.tab; return route('shop'); }
   if (s.id === 'friends') return route('friends');
   if (s.id === 'fish' || s.id === 'aqua') return route(s.id);
+  if (s.id === 'mall' || s.id === 'park') return openPlace(s.id);
   SFX.tap(); toast(`The ${s.label} is coming soon!`);
 }
 // ================= CHALLENGES =================
@@ -1385,9 +1386,9 @@ function boot() {
   $('#chalBody').addEventListener('change', e => { if (e.target.id === 'zhVoicePick') { S.zhVoice = e.target.value; save(); ZHVOICE = zhVoices().find(v => v.name === S.zhVoice) || ZHVOICE; zhVoiceDemo(); } });
   $('#roomBack').addEventListener('click', () => route('town'));
   $('#shopFor').addEventListener('click', e => { const b = e.target.closest('[data-shoppet]'); if (b) { shopPet = +b.dataset.shoppet; renderShop(); } });
-  $('#goBook').addEventListener('click', () => route('book')); initColl(); initBoss(); initFish();
+  $('#goBook').addEventListener('click', () => route('book')); initColl(); initBoss(); initFish(); initPlaces();
   $('#sceneHome').addEventListener('click', () => openRoom(S.active));
-  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => route('home')));
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => route(b.dataset.back || 'home')));   // data-back="town" goes back to Pet Town
   $('#shopTabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { shopTab = b.dataset.t; renderShop(); } });
   $('#shopGrid').addEventListener('click', e => { const hk = e.target.closest('[data-hkind]'); if (hk) { shopHouseKind = hk.dataset.hkind; renderShop(); return; }
     const sb = e.target.closest('[data-sell]'); if (sb) { if (armSell(sb)) { sellThing(sb.dataset.sell); renderShop(); } return; }

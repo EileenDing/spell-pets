@@ -661,6 +661,8 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .fishcard .fishimg { width: 120px; height: 73px; }
 .fishcard.no { background: #e9eef2; color: #7b8590; }
 .aquatank { background: linear-gradient(#f3fbff, #ddf0fb); }
+.placemap { position: relative; border: 4px solid var(--ink); background: #fdf3dc; line-height: 0; }
+.placemap img { width: 100%; height: auto; display: block; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -784,13 +786,18 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
   </section>
 
   <section id="scr-fish" class="wrap" hidden>
-    <div class="screenhead"><button class="btn small" data-back>Back</button><h1>Riverside Park: Fishing</h1><span></span></div>
+    <div class="screenhead"><button class="btn small" data-back="town">Back</button><h1>Riverside Park: Fishing</h1><span></span></div>
     <div id="fishBody" class="wrap"></div>
   </section>
 
   <section id="scr-aqua" class="wrap" hidden>
-    <div class="screenhead"><button class="btn small" data-back>Back</button><h1>Aquarium</h1><span></span></div>
+    <div class="screenhead"><button class="btn small" data-back="town">Back</button><h1>Aquarium</h1><span></span></div>
     <div id="aquaBody" class="wrap"></div>
+  </section>
+
+  <section id="scr-place" class="wrap" hidden>
+    <div class="screenhead"><button class="btn small" data-back="town">Back</button><h1 id="placeTitle">Pawprint Mall</h1><button class="btn small" id="placeLang">中文</button></div>
+    <div id="placeBody"></div>
   </section>
 
   <section id="scr-coll" class="wrap" hidden>
@@ -9868,15 +9875,11 @@ function townPic(k) {
 // ---- the places you can tap (in picture pixels) ----
 const TOWN_SPOTS = [
   { id: 'home', x0: 170, y0: 405, x1: 445, y1: 605, label: 'My House' },
-  { id: 'shop', tab: 'food', x0: 165, y0: 815, x1: 298, y1: 930, label: 'Food Shop', not: 'xmas' },   // at Christmas a snowman stands there
-  { id: 'shop', tab: 'food', x0: 300, y0: 815, x1: 407, y1: 930, label: 'Treat Café' },
-  { id: 'shop', tab: 'clothes', x0: 409, y0: 815, x1: 522, y1: 930, label: 'Clothes Shop' },
-  { id: 'shop', tab: 'room', x0: 524, y0: 815, x1: 637, y1: 930, label: 'Furniture Shop' },
-  { id: 'shop', tab: 'skins', x0: 639, y0: 815, x1: 757, y1: 930, label: 'Pet Salon' },
+  { id: 'mall', x0: 165, y0: 775, x1: 757, y1: 930, label: 'Pawprint Mall' },        // the shopping street: the mall's four shops inside
   { id: 'friends', x0: 985, y0: 72, x1: 1122, y1: 128, label: "Friends' towns" },
   { id: 'aqua', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
   { id: 'soon', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
-  { id: 'soon', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Amusement Park' },
+  { id: 'park', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Starloop Park' },
   { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
   { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
   { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing' },
@@ -9946,6 +9949,43 @@ function drawTown(c, t) {
 }
 function drawSpriteScaled(c, rows, pal, x, y, s) {
   for (let r = 0; r < rows.length; r++) for (let k = 0; k < rows[r].length; k++) { const col = pal[rows[r][k]]; if (!col || rows[r][k] === '.') continue; c.fillStyle = col; c.fillRect(Math.round(x + k * s), Math.round(y + r * s), s, s); }
+}
+
+// ---- inside places: the mall and the amusement park, each a picture in English and in Chinese ----
+//   S.mapLang 'en' | 'zh': which picture (the button at the top switches; English first)
+const PLACES = {
+  mall: { name: { en: 'Pawprint Mall', zh: '\u722a\u5370\u5546\u573a' }, spots: [
+    { x0: 90, y0: 165, x1: 525, y1: 430, en: 'Little Paw Cafe', zh: '\u5c0f\u722a\u98df\u5802', shop: 'food' },
+    { x0: 1012, y0: 165, x1: 1452, y1: 430, en: 'Button Closet', zh: '\u7ebd\u6263\u8863\u6a71', shop: 'clothes' },
+    { x0: 60, y0: 495, x1: 482, y1: 772, en: 'Cozy Den Home', zh: '\u8f6f\u7a9d\u5bb6\u5c45', shop: 'room' },
+    { x0: 1052, y0: 495, x1: 1478, y1: 772, en: 'Bubble & Brush', zh: '\u6ce1\u6ce1\u7f8e\u5bb9\u5c4b', shop: 'skins' },
+    { x0: 625, y0: 800, x1: 905, y1: 1010, en: 'Back to Town', zh: '\u56de\u5c0f\u9547', go: 'town' } ] },
+  park: { name: { en: 'Starloop Park', zh: '\u661f\u73af\u4e50\u56ed' }, spots: [
+    { x0: 60, y0: 60, x1: 565, y1: 440, en: 'Roller Coaster', zh: '\u8fc7\u5c71\u8f66' },
+    { x0: 965, y0: 140, x1: 1480, y1: 445, en: 'Bumper Cars', zh: '\u78b0\u78b0\u8f66' },
+    { x0: 585, y0: 190, x1: 960, y1: 660, en: 'Carousel', zh: '\u65cb\u8f6c\u6728\u9a6c' },
+    { x0: 60, y0: 485, x1: 500, y1: 850, en: 'Prize Targets', zh: '\u6253\u9776\u62ff\u793c\u7269' },
+    { x0: 1000, y0: 500, x1: 1480, y1: 865, en: 'Teacups', zh: '\u8f6c\u676f' },
+    { x0: 520, y0: 775, x1: 1010, y1: 960, en: 'Back to Town', zh: '\u56de\u5c0f\u9547', go: 'town' } ] },
+};
+let CUR_PLACE = 'mall';
+function openPlace(id) { CUR_PLACE = id; route('place'); }
+function renderPlace() {
+  const P0 = PLACES[CUR_PLACE], lang = S.mapLang === 'zh' ? 'zh' : 'en', pct = (v, tot) => (v / tot * 100).toFixed(2) + '%';
+  $('#placeTitle').textContent = P0.name[lang];
+  $('#placeLang').textContent = lang === 'zh' ? 'English' : '\u4e2d\u6587';
+  $('#placeLang').setAttribute('aria-label', lang === 'zh' ? 'Show the English map' : 'Show the Chinese map');
+  $('#placeBody').innerHTML = `<div class="placemap"><img src="town/${CUR_PLACE}-${lang}.webp" alt="${esc(P0.name.en)}" width="1536" height="1024">
+    ${P0.spots.map((s, i) => `<button class="plot quiet" data-pspot="${i}" style="left:${pct(s.x0, TOWN_W)};top:${pct(s.y0, TOWN_H)};width:${pct(s.x1 - s.x0, TOWN_W)};height:${pct(s.y1 - s.y0, TOWN_H)}" aria-label="${esc(s.en)}${s.shop || s.go ? '' : ' (coming soon)'}"><span class="plotname">${esc(s[lang])}</span></button>`).join('')}</div>`;
+}
+function initPlaces() {
+  $('#placeLang').addEventListener('click', () => { S.mapLang = S.mapLang === 'zh' ? 'en' : 'zh'; save(); renderPlace(); });
+  $('#placeBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-pspot]'); if (!b) return; const s = PLACES[CUR_PLACE].spots[+b.dataset.pspot];
+    if (s.shop) { shopTab = s.shop; return route('shop'); }
+    if (s.go) return route(s.go);
+    SFX.tap(); toast(S.mapLang === 'zh' ? `${s.zh}\u5feb\u5f00\u653e\u4e86\uff01` : `The ${s.en} is coming soon!`);
+  });
 }
 // ================= 中文挑战 (grade 1–2 characters) =================
 // the four textbooks (data + recorded audio are stored by book)
@@ -11799,9 +11839,9 @@ function route(name) {
   if (name === 'who') $('#whoBack').hidden = !PROFILE;
   if (name !== 'deco' && DECO.trial) endTrial(false);        // leaving the room shop takes off anything only tried on
   if (name !== 'shop') TRY = null;
-  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll', 'boss', 'fish', 'aqua'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
+  ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll', 'boss', 'fish', 'aqua', 'place'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
   renderHud();
-  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua();
+  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua(); else if (name === 'place') renderPlace();
   window.scrollTo(0, 0);
 }
 function renderHud() {
@@ -12457,13 +12497,13 @@ function renderTown() {
   $('#townTitle').textContent = TOWN_OF ? `${owner}'s Pet Town` : 'Pet Town';
   $('#townWho').innerHTML = mates.length ? chip('My town', !TOWN_OF, 'data-townof=""') + mates.map(p => chip(`${p.name}'s town`, TOWN_OF === p.id, `data-townof="${esc(p.id)}"`, icon('heart', 'tiny'))).join('') : '';
   const fst = TOWN_OF && friendSave(TOWN_OF), mine = S.pets[S.active];
-  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'fish' || b.id === 'aqua') && b.not !== townSeason()).map((b, i) => {
+  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'fish' || b.id === 'aqua' || b.id === 'park') && b.not !== townSeason()).map((b, i) => {
     const st = `left:${pct(b.x0, TOWN_W)};top:${pct(b.y0, TOWN_H)};width:${pct(b.x1 - b.x0, TOWN_W)};height:${pct(b.y1 - b.y0, TOWN_H)}`;
     const label = b.id === 'home' ? (TOWN_OF ? `${owner}'s house` : b.label) : b.label;
     return `<button class="plot quiet ${b.id === 'shop' ? 'shopspot' : ''}" data-tspot="${TOWN_SPOTS.indexOf(b)}" style="${st}" aria-label="${esc(b.id === 'soon' ? label + ' (coming soon)' : label)}"><span class="plotname">${esc(label)}</span></button>`;
   }).join('');
   $('#townNote').innerHTML = TOWN_OF ? `Tap ${esc(owner)}'s house and your ${esc((mine || {}).name || 'pet')} will go and visit!`
-    : 'Tap your house to go inside, or a shop on the shopping street. More places are opening soon!';
+    : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. More places are opening soon!';
   $('#townNote').innerHTML += '<span class="swipehint"> Swipe the map sideways to see all of it.</span>';
 }
 function townSpotClick(b) {
@@ -12472,6 +12512,7 @@ function townSpotClick(b) {
   if (s.id === 'shop') { shopTab = s.tab; return route('shop'); }
   if (s.id === 'friends') return route('friends');
   if (s.id === 'fish' || s.id === 'aqua') return route(s.id);
+  if (s.id === 'mall' || s.id === 'park') return openPlace(s.id);
   SFX.tap(); toast(`The ${s.label} is coming soon!`);
 }
 // ================= CHALLENGES =================
@@ -12532,9 +12573,9 @@ function boot() {
   $('#chalBody').addEventListener('change', e => { if (e.target.id === 'zhVoicePick') { S.zhVoice = e.target.value; save(); ZHVOICE = zhVoices().find(v => v.name === S.zhVoice) || ZHVOICE; zhVoiceDemo(); } });
   $('#roomBack').addEventListener('click', () => route('town'));
   $('#shopFor').addEventListener('click', e => { const b = e.target.closest('[data-shoppet]'); if (b) { shopPet = +b.dataset.shoppet; renderShop(); } });
-  $('#goBook').addEventListener('click', () => route('book')); initColl(); initBoss(); initFish();
+  $('#goBook').addEventListener('click', () => route('book')); initColl(); initBoss(); initFish(); initPlaces();
   $('#sceneHome').addEventListener('click', () => openRoom(S.active));
-  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => route('home')));
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => route(b.dataset.back || 'home')));   // data-back="town" goes back to Pet Town
   $('#shopTabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { shopTab = b.dataset.t; renderShop(); } });
   $('#shopGrid').addEventListener('click', e => { const hk = e.target.closest('[data-hkind]'); if (hk) { shopHouseKind = hk.dataset.hkind; renderShop(); return; }
     const sb = e.target.closest('[data-sell]'); if (sb) { if (armSell(sb)) { sellThing(sb.dataset.sell); renderShop(); } return; }

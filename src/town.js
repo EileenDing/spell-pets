@@ -28,15 +28,11 @@ function townPic(k) {
 // ---- the places you can tap (in picture pixels) ----
 const TOWN_SPOTS = [
   { id: 'home', x0: 170, y0: 405, x1: 445, y1: 605, label: 'My House' },
-  { id: 'shop', tab: 'food', x0: 165, y0: 815, x1: 298, y1: 930, label: 'Food Shop', not: 'xmas' },   // at Christmas a snowman stands there
-  { id: 'shop', tab: 'food', x0: 300, y0: 815, x1: 407, y1: 930, label: 'Treat Café' },
-  { id: 'shop', tab: 'clothes', x0: 409, y0: 815, x1: 522, y1: 930, label: 'Clothes Shop' },
-  { id: 'shop', tab: 'room', x0: 524, y0: 815, x1: 637, y1: 930, label: 'Furniture Shop' },
-  { id: 'shop', tab: 'skins', x0: 639, y0: 815, x1: 757, y1: 930, label: 'Pet Salon' },
+  { id: 'mall', x0: 165, y0: 775, x1: 757, y1: 930, label: 'Pawprint Mall' },        // the shopping street: the mall's four shops inside
   { id: 'friends', x0: 985, y0: 72, x1: 1122, y1: 128, label: "Friends' towns" },
   { id: 'aqua', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
   { id: 'soon', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
-  { id: 'soon', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Amusement Park' },
+  { id: 'park', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Starloop Park' },
   { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
   { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
   { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing' },
@@ -106,4 +102,41 @@ function drawTown(c, t) {
 }
 function drawSpriteScaled(c, rows, pal, x, y, s) {
   for (let r = 0; r < rows.length; r++) for (let k = 0; k < rows[r].length; k++) { const col = pal[rows[r][k]]; if (!col || rows[r][k] === '.') continue; c.fillStyle = col; c.fillRect(Math.round(x + k * s), Math.round(y + r * s), s, s); }
+}
+
+// ---- inside places: the mall and the amusement park, each a picture in English and in Chinese ----
+//   S.mapLang 'en' | 'zh': which picture (the button at the top switches; English first)
+const PLACES = {
+  mall: { name: { en: 'Pawprint Mall', zh: '\u722a\u5370\u5546\u573a' }, spots: [
+    { x0: 90, y0: 165, x1: 525, y1: 430, en: 'Little Paw Cafe', zh: '\u5c0f\u722a\u98df\u5802', shop: 'food' },
+    { x0: 1012, y0: 165, x1: 1452, y1: 430, en: 'Button Closet', zh: '\u7ebd\u6263\u8863\u6a71', shop: 'clothes' },
+    { x0: 60, y0: 495, x1: 482, y1: 772, en: 'Cozy Den Home', zh: '\u8f6f\u7a9d\u5bb6\u5c45', shop: 'room' },
+    { x0: 1052, y0: 495, x1: 1478, y1: 772, en: 'Bubble & Brush', zh: '\u6ce1\u6ce1\u7f8e\u5bb9\u5c4b', shop: 'skins' },
+    { x0: 625, y0: 800, x1: 905, y1: 1010, en: 'Back to Town', zh: '\u56de\u5c0f\u9547', go: 'town' } ] },
+  park: { name: { en: 'Starloop Park', zh: '\u661f\u73af\u4e50\u56ed' }, spots: [
+    { x0: 60, y0: 60, x1: 565, y1: 440, en: 'Roller Coaster', zh: '\u8fc7\u5c71\u8f66' },
+    { x0: 965, y0: 140, x1: 1480, y1: 445, en: 'Bumper Cars', zh: '\u78b0\u78b0\u8f66' },
+    { x0: 585, y0: 190, x1: 960, y1: 660, en: 'Carousel', zh: '\u65cb\u8f6c\u6728\u9a6c' },
+    { x0: 60, y0: 485, x1: 500, y1: 850, en: 'Prize Targets', zh: '\u6253\u9776\u62ff\u793c\u7269' },
+    { x0: 1000, y0: 500, x1: 1480, y1: 865, en: 'Teacups', zh: '\u8f6c\u676f' },
+    { x0: 520, y0: 775, x1: 1010, y1: 960, en: 'Back to Town', zh: '\u56de\u5c0f\u9547', go: 'town' } ] },
+};
+let CUR_PLACE = 'mall';
+function openPlace(id) { CUR_PLACE = id; route('place'); }
+function renderPlace() {
+  const P0 = PLACES[CUR_PLACE], lang = S.mapLang === 'zh' ? 'zh' : 'en', pct = (v, tot) => (v / tot * 100).toFixed(2) + '%';
+  $('#placeTitle').textContent = P0.name[lang];
+  $('#placeLang').textContent = lang === 'zh' ? 'English' : '\u4e2d\u6587';
+  $('#placeLang').setAttribute('aria-label', lang === 'zh' ? 'Show the English map' : 'Show the Chinese map');
+  $('#placeBody').innerHTML = `<div class="placemap"><img src="town/${CUR_PLACE}-${lang}.webp" alt="${esc(P0.name.en)}" width="1536" height="1024">
+    ${P0.spots.map((s, i) => `<button class="plot quiet" data-pspot="${i}" style="left:${pct(s.x0, TOWN_W)};top:${pct(s.y0, TOWN_H)};width:${pct(s.x1 - s.x0, TOWN_W)};height:${pct(s.y1 - s.y0, TOWN_H)}" aria-label="${esc(s.en)}${s.shop || s.go ? '' : ' (coming soon)'}"><span class="plotname">${esc(s[lang])}</span></button>`).join('')}</div>`;
+}
+function initPlaces() {
+  $('#placeLang').addEventListener('click', () => { S.mapLang = S.mapLang === 'zh' ? 'en' : 'zh'; save(); renderPlace(); });
+  $('#placeBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-pspot]'); if (!b) return; const s = PLACES[CUR_PLACE].spots[+b.dataset.pspot];
+    if (s.shop) { shopTab = s.shop; return route('shop'); }
+    if (s.go) return route(s.go);
+    SFX.tap(); toast(S.mapLang === 'zh' ? `${s.zh}\u5feb\u5f00\u653e\u4e86\uff01` : `The ${s.en} is coming soon!`);
+  });
 }
