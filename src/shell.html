@@ -594,6 +594,12 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .placemap { position: relative; border: 4px solid var(--ink); background: #fdf3dc; line-height: 0; }
 .placemap img { width: 100%; height: auto; display: block; }
 .dropimg .pair { margin-left: -18%; }
+.bossmini.drawn, .bossbig.drawn { transform: none; }
+.bossbig.drawn.lv2 { width: 300px; } .bossmini.drawn.lv2 { width: 130px; }
+.bossbig.drawn.hit { animation: bosshit2 .5s; } .bossbig.drawn.dodge { animation: bossdodge2 .5s; }
+.bossbig.drawn.down { transform: rotate(80deg) translateX(30px); }
+@keyframes bosshit2 { 0% { filter: brightness(3) } 25% { transform: translateX(-14px) } 50% { transform: translateX(12px) } 75% { transform: translateX(-6px) } }
+@keyframes bossdodge2 { 50% { transform: translateY(-26px) } }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>

@@ -23,7 +23,8 @@ const BOSS_LV = { 1: { need: 150, words: 15, name: 'Shadow Rex', kind: 'trex', l
 // found every Christmas prize (or after the Christmas weekends are over), with the same plan and its own 6 weekends.
 //   S.evDone { <season>: the week the last of its prizes came }
 const EVENTS = [
-  { k: 'xmas', name: 'Christmas', icon: '\ud83c\udf84', looks: ['look-santa', 'look-elf', 'look-reindeer'], set: 'xmas', first: 'xmastree', weeks: 6 },
+  { k: 'xmas', name: 'Christmas', icon: '\ud83c\udf84', looks: ['look-santa', 'look-elf', 'look-reindeer'], set: 'xmas', first: 'xmastree', weeks: 6,
+    boss: { 1: { name: 'Frosty', img: 'boss-snowman' }, 2: { name: 'Giant Gift Box', img: 'boss-giftbox' } } },   // pictures: assets/v26
   { k: 'cny', name: 'Lunar New Year', icon: '\ud83e\udde7', looks: ['look-general', 'look-official', 'look-emperor'], set: 'cny', first: 'silklantern', weeks: 6,
     boss: { 1: { name: 'Little Nian', kind: 'trex', look: { look: 'general' } }, 2: { name: 'Great Nian', kind: 'dragon', look: { look: 'emperor' } } } },
 ];
@@ -41,7 +42,7 @@ function playerEvent(st, W) {
   }
   return null;
 }
-const hostEvent = () => { const e = PROFILE ? playerEvent(S, weekOf(today())) : null; return e ? e.ev : null; };
+const hostEvent = () => { const W = weekOf(today()); if (W < BOSS_FIRST_WEEK) return EVENTS[0]; const e = PROFILE ? playerEvent(S, W) : null; return e ? e.ev : null; };
 const bossLv = lv => { const ev = hostEvent(); return (ev && ev.boss && ev.boss[lv]) ? { ...BOSS_LV[lv], ...ev.boss[lv] } : BOSS_LV[lv]; };
 const bossSpellMode = m => !['labx', 'zh', 'zhplace', 'place'].includes(m || 'en');
 const okWord = w => w && /^[a-z']+$/i.test(w.w) && !String(w.id).startsWith('labx');
@@ -93,13 +94,14 @@ function bossStatusHtml(B) {
   if (!B.ready) return `<p class="note">You beat level 1! You need <b>${more(2)}</b> more word${more(2) === 1 ? '' : 's'} this week to open <b>level 2</b> (${B.total} of ${BOSS_LV[2].need}). Play a session, then come back before Sunday ends!</p>`;
   return `<p class="note"><b>Level 2: ${bossLv(2).name}</b> is open! ${BOSS_LV[2].words} words knock it out.</p>`;
 }
-const bossPic = lv => { const L = bossLv(lv); return petURL({ kind: L.kind, ...L.look }); };
+const bossPic = lv => { const L = bossLv(lv); return L.img ? imgSrc(L.img) : petURL({ kind: L.kind, ...L.look }); };
+const bossCls = lv => { const L = bossLv(lv); return (L.img ? 'drawn ' : '') + 'lv' + lv; };   // a drawn boss faces us (no flip); level 2 is bigger
 function renderBossPanel() {
   const box = $('#bossPanel'); if (!box || !PROFILE) return;
   let B; try { B = bossWeek(); } catch (e) { console.warn('boss', e); box.hidden = true; return; }
   box.hidden = false;
   const lv = B.lv || 2;
-  box.innerHTML = `<h2>Weekend boss</h2><div class="bossrow"><img class="pxi bossmini ${B.open && B.ready ? '' : 'asleep'}" src="${bossPic(lv)}" alt=""><div>${bossStatusHtml(B)}
+  box.innerHTML = `<h2>Weekend boss</h2><div class="bossrow"><img class="pxi bossmini ${bossCls(lv)} ${B.open && B.ready ? '' : 'asleep'}" src="${bossPic(lv)}" alt=""><div>${bossStatusHtml(B)}
     ${B.open && B.ready ? `<button class="btn go big" id="bossGo">Fight level ${B.lv}!</button>` : ''}</div></div>`;
   const g = $('#bossGo'); if (g) g.addEventListener('click', bossPickMate);
   bossPopup(B);
@@ -107,7 +109,7 @@ function renderBossPanel() {
 function bossPopup(B) {
   if (!B.open || S.bossPop === today() || !$('#modal').hidden || PROFILE.test) return;
   S.bossPop = today(); save();
-  openModal(`<h2 class="mtitle">Boss weekend!</h2><div class="center"><img class="pxi bossbig ${B.ready ? '' : 'asleep'}" src="${bossPic(B.lv || 2)}" alt=""></div>${bossStatusHtml(B)}
+  openModal(`<h2 class="mtitle">Boss weekend!</h2><div class="center"><img class="pxi bossbig ${bossCls(B.lv || 2)} ${B.ready ? '' : 'asleep'}" src="${bossPic(B.lv || 2)}" alt=""></div>${bossStatusHtml(B)}
     <div class="row">${B.ready ? `<button class="btn go big" id="bpFight">Fight level ${B.lv}!</button>` : ''}<button class="btn" id="bpLater">${B.ready ? 'Later' : 'OK'}</button></div>`);
   $('#bpLater').addEventListener('click', () => closeModal(true));
   const f = $('#bpFight'); if (f) f.addEventListener('click', () => { closeModal(true); bossPickMate(); });
@@ -146,7 +148,7 @@ function renderBoss() {
   $('#bossTitle').textContent = `Level ${B.lv}: ${L.name}`;
   $('#bossBody').innerHTML = `<div class="panel bossarena">
       <div class="bosshp"><i style="width:${B.hp / B.max * 100}%"></i><span>${B.hp} / ${B.max}</span></div>
-      <img class="pxi bossbig" id="bossImg" src="${bossPic(B.lv)}" alt="${esc(L.name)}">
+      <img class="pxi bossbig ${bossCls(B.lv)}" id="bossImg" src="${bossPic(B.lv)}" alt="${esc(L.name)}">
       <div class="bossteam">${B.players.map((q, i) => `<div class="bossp ${i === B.turn ? 'on' : ''}">${q.pet ? `<img class="pxi" src="${petURL(q.pet)}" alt="">` : ''}<b>${esc(q.name)}</b><small>${q.q.length} left</small></div>`).join('')}</div>
     </div>
     <h2 class="center bossturn">${esc(p.name)}'s turn!</h2>
@@ -256,7 +258,7 @@ function bossWin() {
   B.players.slice(1).forEach(p => giveDropsTo(p.id, drops[p.id], B.W + ':' + lv));   // the partner sat right here: their prize goes straight into their save
   const next = bossWeek();
   $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">You beat ${esc(bossLv(lv).name)}!</h2>
-    <div class="center"><img class="pxi bossbig down" src="${bossPic(lv)}" alt=""></div>
+    <div class="center"><img class="pxi bossbig ${bossCls(lv)} down" src="${bossPic(lv)}" alt=""></div>
     <div class="lboxes">${B.players.map(p => `<div><h3 class="center">${esc(p.name)}'s lucky box</h3>${luckyBoxHtml(drops[p.id], p.pet)}</div>`).join('')}</div>
     ${B.players.length > 1 ? `<p class="muted small center">${esc(B.players[1].name)}'s prizes are already in ${esc(B.players[1].name)}'s game.</p>` : ''}
     ${B.players.map(p => { const st = p.id === PROFILE.id ? S : null, E = st && EVENTS.find(ev => !evComplete(st, ev) || ev === EVENTS[EVENTS.length - 1]);
