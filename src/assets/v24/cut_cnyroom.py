@@ -41,3 +41,7 @@ for nm in ['drumtable', 'cnyconsole', 'displaystand', 'elmchair']:          # (n
     sz = ndimage.sum(np.ones_like(dd), lab, range(1, n + 1)); hole = np.isin(lab, [i + 1 for i, s in enumerate(sz) if s > 150])
     hole |= ndimage.binary_dilation(hole, iterations=1) & (dd < 60)
     p[..., 3] = np.where(hole, 0, p[..., 3]); Image.fromarray(p.astype(np.uint8), 'RGBA').save(f'cut/it-{nm}.png')
+# The elm armchair: a cleaner picture sent on its own (already see-through around and between the spindles)
+# replaces the one cut from the sheet.
+im = Image.open('elmchair-clean.png').convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox())
+im.thumbnail((360, 360), Image.LANCZOS); im.save('cut/it-elmchair.png'); print('elmchair (clean)', im.size)

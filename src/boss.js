@@ -26,7 +26,7 @@ const EVENTS = [
   { k: 'xmas', name: 'Christmas', icon: '\ud83c\udf84', looks: ['look-santa', 'look-elf', 'look-reindeer'], set: 'xmas', first: 'xmastree', weeks: 6,
     boss: { 1: { name: 'Frosty', img: 'boss-snowman' }, 2: { name: 'Giant Gift Box', img: 'boss-giftbox' } } },   // pictures: assets/v26
   { k: 'cny', name: 'Lunar New Year', icon: '\ud83e\udde7', looks: ['look-general', 'look-official', 'look-emperor'], set: 'cny', first: 'silklantern', weeks: 6,
-    boss: { 1: { name: 'Little Nian', kind: 'trex', look: { look: 'general' } }, 2: { name: 'Great Nian', kind: 'dragon', look: { look: 'emperor' } } } },
+    boss: { 1: { name: 'Lantern Imp', img: 'boss-lantern' }, 2: { name: 'Nian Beast', img: 'boss-nian' } } },   // pictures: assets/v26
 ];
 const BOSS_COINS = 30;
 function evOwns(owned, ev, t) { const [kind, k] = t.split(':'); return !!owned['set-' + ev.set] || (kind === 'f' ? !!owned['f-' + k] : !!owned[kind + '-' + k]); }
@@ -125,33 +125,68 @@ function bossPickMate() {
   $('#bmCancel').addEventListener('click', () => closeModal(true));
   document.querySelectorAll('[data-mate]').forEach(b => b.addEventListener('click', () => { closeModal(true); bossStart(B.lv, b.dataset.mate); }));
 }
+// The fight: every word tried (right or wrong) is a turn, one player after the other. Every 6 turns (3 rounds of one
+// word each) the boss strikes back at one player, taking turns. Each player has 3 hearts (6 when playing alone), so
+// 6 strikes knock out the team. A knocked-out player sits out and the partner takes their words. All knocked out: the
+// boss wins this time, and the fight can start again. A right word makes the boss flash and shake.
+const BOSS_STRIKE_EVERY = 6;
 let BOSS = null;
 function bossStart(lv, mateId) {
   const W = weekOf(today()), L = BOSS_LV[lv], mate = mateId ? PROFILES.find(p => p.id === mateId) : null, mst = mate ? friendSave(mate.id) : null;
   const players = [{ id: PROFILE.id, name: PROFILE.name, st: S }].concat(mate && mst ? [{ id: mate.id, name: mate.name, st: mst }] : []);
   const nMe = players.length > 1 ? Math.ceil(L.words / 2) : L.words;
   players[0].q = bossWords(S, nMe, W); if (players[1]) players[1].q = bossWords(mst, L.words - nMe, W);
-  players.forEach(p => { p.pet = (p.st.pets || [])[p.st.active || 0] || null; });
-  BOSS = { lv, W, hp: L.words, max: L.words, players, turn: 0, typed: '', busy: false, hits: 0 };
+  const hearts = players.length > 1 ? 3 : 6;
+  players.forEach(p => { p.pet = (p.st.pets || [])[p.st.active || 0] || null; p.hp = p.max = hearts; });
+  BOSS = { lv, W, hp: L.words, max: L.words, players, turn: 0, typed: '', busy: false, hits: 0, tries: 0, strikes: 0, mate: mateId };
   route('boss'); bossNext(true);
 }
 function bossCur() { return BOSS.players[BOSS.turn]; }
 function bossNext(first) {
   if (!BOSS) return;
   if (BOSS.hp <= 0) return bossWin();
-  if (!first && BOSS.players.length > 1) { const o = 1 - BOSS.turn; if (BOSS.players[o].q.length) BOSS.turn = o; }
-  if (!bossCur().q.length) BOSS.turn = 1 - BOSS.turn;
+  if (!first) { BOSS.tries++; if (BOSS.tries % BOSS_STRIKE_EVERY === 0) return bossStrike(); }
+  bossTurn(first);
+}
+function bossTurn(first) {
+  const P = BOSS.players, up = i => P[i] && P[i].hp > 0 && P[i].q.length;
+  if (!first && P.length > 1 && up(1 - BOSS.turn)) BOSS.turn = 1 - BOSS.turn;
+  if (!up(BOSS.turn) && P.length > 1) BOSS.turn = 1 - BOSS.turn;
   BOSS.typed = ''; BOSS.busy = false; renderBoss();
 }
-function renderBoss() {
-  const B = BOSS, L = bossLv(B.lv), p = bossCur(), w = BY_ID[p.q[0]];
+const hearts = p => '\u2764\ufe0f'.repeat(Math.max(0, p.hp)) + '\ud83e\udd0d'.repeat(Math.max(0, p.max - p.hp));
+function bossStrike() {
+  const B = BOSS, P = B.players, L = bossLv(B.lv);
+  let t = B.strikes % P.length; if (P[t].hp <= 0) t = 1 - t;   // the players take turns being struck
+  B.strikes++; const p = P[t]; p.hp--;
+  if (p.hp <= 0 && P[1 - t] && P[1 - t].hp > 0) { P[1 - t].q.push(...p.q); p.q = []; }   // knocked out: the partner takes their words
+  renderBoss({ hit: t });
+  SFX.bad(); const img = $('#bossImg'); img.classList.add('attack');
+  $('#bossArena').classList.add('hurt');
+  const out = P.every(x => x.hp <= 0);
+  $('#bStrike').innerHTML = `<p class="strikemsg">${esc(L.name)} strikes back at <b>${esc(p.name)}</b>! ${p.hp > 0 ? `${esc(p.name)} has ${p.hp} heart${p.hp === 1 ? '' : 's'} left.` : out ? '' : `${esc(p.name)} is knocked out! ${esc(P[1 - t].name)}, it's up to you now!`}</p>`;
+  setTimeout(() => { if (BOSS !== B) return; out ? bossLose() : bossTurn(false); }, 1900);
+}
+function bossLose() {
+  const B = BOSS, L = bossLv(B.lv); BOSS = null; SFX.bad();
+  $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">${esc(L.name)} won this time!</h2>
+    <div class="center"><img class="pxi bossbig ${bossCls(B.lv)}" src="${bossPic(B.lv)}" alt=""></div>
+    <p class="center">You knocked off <b>${B.max - B.hp}</b> of its ${B.max} health. Your hearts are back: try again, and remember the words it showed you!</p>
+    <div class="row"><button class="btn go big" id="bAgain">Try again</button><button class="btn" id="bHome">Home</button></div></div>`;
+  $('#bAgain').addEventListener('click', () => bossStart(B.lv, B.mate)); $('#bHome').addEventListener('click', () => route('home'));
+}
+function renderBoss(strike) {
+  const B = BOSS, L = bossLv(B.lv), p = bossCur(), w = BY_ID[p.q[0]], next = BOSS_STRIKE_EVERY - B.tries % BOSS_STRIKE_EVERY;
   $('#bossTitle').textContent = `Level ${B.lv}: ${L.name}`;
-  $('#bossBody').innerHTML = `<div class="panel bossarena">
+  const arena = `<div class="panel bossarena" id="bossArena">
       <div class="bosshp"><i style="width:${B.hp / B.max * 100}%"></i><span>${B.hp} / ${B.max}</span></div>
       <img class="pxi bossbig ${bossCls(B.lv)}" id="bossImg" src="${bossPic(B.lv)}" alt="${esc(L.name)}">
-      <div class="bossteam">${B.players.map((q, i) => `<div class="bossp ${i === B.turn ? 'on' : ''}">${q.pet ? `<img class="pxi" src="${petURL(q.pet)}" alt="">` : ''}<b>${esc(q.name)}</b><small>${q.q.length} left</small></div>`).join('')}</div>
-    </div>
-    <h2 class="center bossturn">${esc(p.name)}'s turn!</h2>
+      <p class="strikein">${strike ? '' : `\u26a0\ufe0f It strikes back in <b>${next}</b> word${next === 1 ? '' : 's'}`}</p>
+      <div class="bossteam">${B.players.map((q, i) => `<div class="bossp ${!strike && i === B.turn ? 'on' : ''} ${q.hp <= 0 ? 'ko' : ''} ${strike && strike.hit === i ? 'hurt' : ''}">${q.pet ? `<img class="pxi" src="${petURL(q.pet)}" alt="">` : ''}<b>${esc(q.name)}</b><span class="hearts" aria-label="${q.hp} hearts">${hearts(q)}</span><small>${q.hp > 0 ? `${q.q.length} left` : 'knocked out'}</small></div>`).join('')}</div>
+    </div>`;
+  if (strike) { $('#bossBody').innerHTML = arena + '<div id="bStrike" aria-live="assertive"></div>'; return; }
+  $('#bossBody').innerHTML = arena + `
+<h2 class="center bossturn">${esc(p.name)}'s turn!</h2>
     ${hearBtns(w.w)}${cueLine(w)}
     <div class="panel spell"><p class="muted center">Spell the word to attack</p><div class="typed" id="bTyped" aria-live="polite"></div></div>
     <div class="kb" id="bKb">${KB.map((row, i) => `<div class="kbrow">${i === 2 ? '<button class="key wide" data-k="back">Back</button>' : ''}${[...row].map(ch => `<button class="key" data-k="${ch}">${ch}</button>`).join('')}${i === 2 ? '<button class="key" data-k="\'" aria-label="apostrophe">\'</button><button class="key wide go" data-k="enter">Attack!</button>' : ''}</div>`).join('')}</div>
