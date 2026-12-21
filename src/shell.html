@@ -579,15 +579,18 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .fishshadow.away { animation: swimaway 1.4s forwards; }
 @keyframes swim { 50% { transform: translateX(-10px) } }
 @keyframes swimaway { to { transform: translateX(-260px); opacity: 0 } }
-.fishimg { image-rendering: pixelated; width: 144px; height: 88px; }
-.fishshadow.small .fishimg { width: 108px; height: 66px; } .fishshadow.mid .fishimg { width: 144px; height: 88px; }
-.fishshadow.big .fishimg { width: 198px; height: 121px; } .fishshadow.huge .fishimg { width: 252px; height: 154px; }
+.fishimg { image-rendering: auto; width: 144px; height: 72px; display: inline-block; background-size: 500% 200%; background-repeat: no-repeat; }
+.fishimg.shadow { filter: brightness(0) saturate(0); opacity: .45; }
+.fishshadow.small .fishimg { width: 120px; height: 60px; } .fishshadow.mid .fishimg { width: 160px; height: 80px; }
+.fishshadow.big .fishimg { width: 220px; height: 110px; } .fishshadow.huge .fishimg { width: 280px; height: 140px; }
+.collcard .fishimg { width: 100%; max-width: 150px; height: auto; aspect-ratio: 2 / 1; }
+.fishabout { max-width: 520px; margin-left: auto; margin-right: auto; }
 .reel { position: relative; display: flex; gap: 18px; justify-content: center; background: #fff8e8; border: 2px solid var(--ink); padding: 2px 10px; margin-top: 6px; font-size: 15px; }
 .fishcatch { position: relative; display: grid; justify-items: center; gap: 4px; background: linear-gradient(#e6f6ff, #fff8e8); }
-.fishbig .fishimg { width: 288px; height: 176px; animation: boxpop .5s cubic-bezier(.2,1.6,.4,1); }
+.fishbig .fishimg { width: 320px; height: 160px; animation: boxpop .5s cubic-bezier(.2,1.6,.4,1); }
 .fishgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .fishcard { display: grid; justify-items: center; gap: 2px; padding: 6px; border: 2px solid var(--ink); background: #e3f4ff; text-align: center; font-size: 13px; }
-.fishcard .fishimg { width: 120px; height: 73px; }
+.fishcard .fishimg { width: 140px; height: 70px; }
 .fishcard.no { background: #e9eef2; color: #7b8590; }
 .aquatank { background: linear-gradient(#f3fbff, #ddf0fb); }
 .placemap { position: relative; border: 4px solid var(--ink); background: #fdf3dc; line-height: 0; }

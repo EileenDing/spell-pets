@@ -649,15 +649,18 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .fishshadow.away { animation: swimaway 1.4s forwards; }
 @keyframes swim { 50% { transform: translateX(-10px) } }
 @keyframes swimaway { to { transform: translateX(-260px); opacity: 0 } }
-.fishimg { image-rendering: pixelated; width: 144px; height: 88px; }
-.fishshadow.small .fishimg { width: 108px; height: 66px; } .fishshadow.mid .fishimg { width: 144px; height: 88px; }
-.fishshadow.big .fishimg { width: 198px; height: 121px; } .fishshadow.huge .fishimg { width: 252px; height: 154px; }
+.fishimg { image-rendering: auto; width: 144px; height: 72px; display: inline-block; background-size: 500% 200%; background-repeat: no-repeat; }
+.fishimg.shadow { filter: brightness(0) saturate(0); opacity: .45; }
+.fishshadow.small .fishimg { width: 120px; height: 60px; } .fishshadow.mid .fishimg { width: 160px; height: 80px; }
+.fishshadow.big .fishimg { width: 220px; height: 110px; } .fishshadow.huge .fishimg { width: 280px; height: 140px; }
+.collcard .fishimg { width: 100%; max-width: 150px; height: auto; aspect-ratio: 2 / 1; }
+.fishabout { max-width: 520px; margin-left: auto; margin-right: auto; }
 .reel { position: relative; display: flex; gap: 18px; justify-content: center; background: #fff8e8; border: 2px solid var(--ink); padding: 2px 10px; margin-top: 6px; font-size: 15px; }
 .fishcatch { position: relative; display: grid; justify-items: center; gap: 4px; background: linear-gradient(#e6f6ff, #fff8e8); }
-.fishbig .fishimg { width: 288px; height: 176px; animation: boxpop .5s cubic-bezier(.2,1.6,.4,1); }
+.fishbig .fishimg { width: 320px; height: 160px; animation: boxpop .5s cubic-bezier(.2,1.6,.4,1); }
 .fishgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .fishcard { display: grid; justify-items: center; gap: 2px; padding: 6px; border: 2px solid var(--ink); background: #e3f4ff; text-align: center; font-size: 13px; }
-.fishcard .fishimg { width: 120px; height: 73px; }
+.fishcard .fishimg { width: 140px; height: 70px; }
 .fishcard.no { background: #e9eef2; color: #7b8590; }
 .aquatank { background: linear-gradient(#f3fbff, #ddf0fb); }
 .placemap { position: relative; border: 4px solid var(--ink); background: #fdf3dc; line-height: 0; }
@@ -13714,124 +13717,49 @@ function initBoss() {
     if (/^[a-zA-Z']$/.test(e.key)) bossKey(e.key.toLowerCase());
   });
 }
+// The fish guide (Dec 2026), made by assets/v28/cut_fish.py from the user's catalog. Pictures: fish/<album>.webp, 5 x 2 cells.
+// FISH_ROWS: id, name, Chinese name, album, cell, words to reel it in, aquarium price, how often it bites (% of all bites), size, length cm, era, about, Chinese about
+const FISH_ALBUMS = [{"id": "pond", "name": "Little Pond Fish", "zh": "暖塘小鱼", "prize": 5, "note": "Modern · Freshwater aquarium fish", "zhnote": "现代 · 观赏淡水鱼"}, {"id": "carps", "name": "Carp and Their Cousins", "zh": "池塘鲤形鱼", "prize": 5, "note": "Modern · Cypriniformes", "zhnote": "现代 · 鲤形目"}, {"id": "rivers", "name": "River and Lake Neighbours", "zh": "溪河邻居", "prize": 5, "note": "Modern · Freshwater lakes and rivers", "zhnote": "现代 · 淡水湖河"}, {"id": "bottom", "name": "Life on the Bottom", "zh": "水底巡游者", "prize": 5, "note": "Modern · Bottom-dwelling and near-bottom fish", "zhnote": "现代 · 底栖与近底层鱼"}, {"id": "reef", "name": "Coral Reef Friends", "zh": "珊瑚礁伙伴", "prize": 5, "note": "Modern · Tropical coral reefs", "zhnote": "现代 · 热带礁区"}, {"id": "coast", "name": "Along the Shore", "zh": "潮边来客", "prize": 10, "note": "Modern · Shallow coastal waters", "zhnote": "现代 · 近岸浅海"}, {"id": "ocean", "name": "Open Ocean Wonders", "zh": "远海奇遇", "prize": 10, "note": "Modern · Open ocean and deep water", "zhnote": "现代 · 大洋与深水"}, {"id": "mesozoic", "name": "Waters of the Dinosaur Age", "zh": "恐龙时代的水域", "prize": 12, "note": "Prehistoric · Triassic to Cretaceous", "zhnote": "史前 · 三叠纪至白垩纪"}, {"id": "paleozoic", "name": "Armoured Fish and Ancient Sharks", "zh": "铠甲与古鲨", "prize": 15, "note": "Prehistoric · Devonian to Permian", "zhnote": "史前 · 泥盆纪至二叠纪"}, {"id": "origins", "name": "The Earliest Fishlike Animals", "zh": "最早的鱼形世界", "prize": 15, "note": "Prehistoric · Cambrian to Silurian", "zhnote": "史前 · 寒武纪至志留纪"}];
+const FISH_ROWS = [["pond-1", "Goldfish", "金鱼", "pond", 0, 1, 0, 1.2, "Small", "6–15", "", "Its bright orange body ends in a tail that opens like a small fan.", "橘红的身体配着展开像小扇子的尾巴。"], ["pond-2", "Guppy", "孔雀鱼", "pond", 1, 1, 0, 1.2, "Tiny", "3–6", "", "A tiny body with a big, patterned tail that fans out behind it.", "小小的身体拖着一面花纹大尾巴。"], ["pond-3", "Zebrafish", "斑马鱼", "pond", 2, 1, 0, 1.2, "Tiny", "3–5", "", "Dark and light stripes run from just behind its head to its tail.", "深浅相间的细纹从头后一直延伸到尾部。"], ["pond-4", "Japanese rice fish", "青鳉", "pond", 3, 1, 0, 1.2, "Tiny", "2–4", "", "Look for a slender, silvery body and a little upturned mouth.", "青银色的身子很细，上扬的小嘴很好认。"], ["pond-5", "Neon tetra", "霓虹灯鱼", "pond", 4, 1, 0, 1.2, "Tiny", "2–4", "", "A bright blue stripe runs down its side, with a splash of red toward the tail.", "身侧的蓝线像一条小灯带，后半段还有一抹红。"], ["pond-6", "Southern platyfish", "月光鱼", "pond", 5, 1, 0, 1.2, "Tiny", "4–7", "", "Its body is round, with apricot-orange fins shaped like petals.", "身子圆圆的，杏橙色的鱼鳍像一片小花瓣。"], ["pond-7", "Green swordtail", "剑尾鱼", "pond", 6, 1, 0, 1.2, "Small", "6–12", "", "The lower edge of its tail extends into a long, sword-like point.", "尾鳍下缘拖着一根细长的尖，像一把小剑。"], ["pond-8", "Siamese fighting fish", "暹罗斗鱼", "pond", 7, 1, 0, 1.2, "Tiny", "5–8", "", "Its long fins flow like a skirt in layers of blue and reddish purple.", "长鳍像裙摆，蓝色和紫红色叠在一起。"], ["pond-9", "Pearl gourami", "珍珠丝足鲈", "pond", 8, 1, 0, 1.2, "Small", "7–12", "", "Pearl-like dots cover its sides, and thin, threadlike fins hang beneath its belly.", "全身有珍珠般的小圆点，腹下垂着细线似的鳍。"], ["pond-10", "Freshwater angelfish", "淡水神仙鱼", "pond", 9, 1, 0, 1.2, "Small", "8–15", "", "Its flat body and tall fins make it look like a triangular sail from the side.", "侧面扁平，背鳍和臀鳍让它看起来像一片三角帆。"], ["carps-1", "Crucian carp", "鲫鱼", "carps", 0, 1, 0, 1.2, "Small", "10–22", "", "From the side it looks like a bronze leaf. Its small mouth has no whiskers.", "侧身像一枚铜色叶片，小嘴旁找不到须。"], ["carps-2", "Common bream", "欧鳊", "carps", 1, 1, 0, 1.2, "Medium", "13–28", "", "A high back and a long fin under the rear of its body give it a distinctive flat shape.", "高高的背部和长臀鳍，让它侧着看格外扁。"], ["carps-3", "Common rudd", "红眼鱼", "carps", 2, 1, 0, 1.2, "Small", "10–20", "", "Bright red fins peek out beneath its golden-green body.", "金绿色的身体下，露出几片红彤彤的鱼鳍。"], ["carps-4", "Common roach", "红鳍雅罗鱼", "carps", 3, 1, 0, 1.2, "Small", "9–19", "", "Its silvery body, reddish fins and orange-red eyes make a colourful combination.", "银色身体配暖红鱼鳍，眼睛周围有一圈橙红。"], ["carps-5", "Topmouth culter", "䱗鱼", "carps", 4, 1, 0, 1.2, "Small", "8–17", "", "A slim, shiny fish with a pointed mouth that tilts slightly upward.", "身子细长而亮，嘴尖微微朝上。"], ["carps-6", "Fathead minnow", "胖头鱥", "carps", 5, 1, 0, 1.2, "Tiny", "4–8", "", "A blunt little head and a dark stripe along its side are two clues to its name.", "小鱼的头有点钝，身侧有一条深色细带。"], ["carps-7", "Common carp", "普通鲤", "carps", 6, 2, 0, 1.0, "Large", "28–75", "", "Look for the tiny whiskers by its mouth and the rows of easy-to-spot scales.", "嘴边的小须和一排排明显的鳞片，是认鲤鱼的线索。"], ["carps-8", "Grass carp", "草鱼", "carps", 7, 2, 0, 1.0, "Large", "30–95", "", "It has a long body with a grey-green back and a paler belly.", "身形长长的，背部青灰，腹部更浅。"], ["carps-9", "Silver carp", "鲢鱼", "carps", 8, 2, 0, 1.0, "Large", "30–85", "", "Its low-set eyes stand out against a broad, silvery body.", "眼睛长得低，银白的鱼身像一片亮亮的帆。"], ["carps-10", "Bighead carp", "鳙鱼", "carps", 9, 2, 0, 1.0, "Large", "38–100", "", "A big head, low eyes and mottled grey scales make it easy to pick out.", "大头、低眼和斑驳灰色身体，是它在这本图鉴里的辨识点。"], ["rivers-1", "Bluegill", "蓝鳃太阳鱼", "rivers", 0, 1, 0, 1.2, "Small", "10–22", "", "Its cheek has a blue tint, and there is a dark spot at the back of its gill cover.", "脸颊带一点蓝，鳃盖后有个醒目的黑斑。"], ["rivers-2", "Pumpkinseed", "南瓜籽太阳鱼", "rivers", 1, 1, 0, 1.2, "Small", "8–18", "", "Orange and blue flecks dot its round body, and a reddish mark edges its gill cover.", "橙色和青蓝细纹点缀圆身，鳃盖边缘有一抹橙红。"], ["rivers-3", "Yellow perch", "黄鲈", "rivers", 2, 1, 0, 1.2, "Small", "10–25", "", "Dark vertical bars cross its yellow-green body, with orange fins underneath.", "黄绿色身体上有几道深色竖纹，腹鳍偏橙。"], ["rivers-4", "European perch", "欧鲈", "rivers", 3, 1, 0, 1.2, "Medium", "12–27", "", "Look for two distinct dorsal fins and a flash of red below its green body.", "背上两段背鳍很清楚，绿色身体下面是一抹红鳍。"], ["rivers-5", "Rock bass", "岩鲈", "rivers", 4, 1, 0, 1.2, "Small", "10–22", "", "Small dark speckles dot its bronze sides, and its eyes are a striking red.", "铜褐色身上布满小斑点，红眼睛特别显眼。"], ["rivers-6", "Smallmouth bass", "小口黑鲈", "rivers", 5, 1, 0, 1.2, "Medium", "15–27", "", "Bronze bars run down its sides, and its mouth is shorter than a largemouth bass’s.", "铜色斑纹沿着侧身排开，嘴相对短一些。"], ["rivers-7", "Largemouth bass", "大口黑鲈", "rivers", 6, 1, 0, 1.2, "Medium", "15–28", "", "Its wide mouth and the dark stripe along its side are easy to spot.", "大嘴和身侧那条深色带，让它很容易认出来。"], ["rivers-8", "Brook trout", "溪红点鲑", "rivers", 7, 2, 0, 1.0, "Medium", "24–55", "", "Wavy marks cross its back, and little red spots dot its sides.", "背上有曲曲弯弯的花纹，身侧点着红斑。"], ["rivers-9", "Rainbow trout", "虹鳟", "rivers", 8, 2, 0, 1.0, "Large", "28–70", "", "A pink stripe crosses its silver side like a ribbon.", "银色身体中间横着一道粉红色带，像一道小彩虹。"], ["rivers-10", "Northern pike", "白斑狗鱼", "rivers", 9, 2, 0, 1.0, "Large", "45–105", "", "Its long snout looks like a duck’s bill, with pale spots scattered across its olive-green body.", "长吻像鸭嘴，淡色斑点散在橄榄绿的身上。"], ["bottom-1", "Bronze corydoras", "青铜鼠鱼", "bottom", 0, 1, 0, 1.2, "Tiny", "4–8", "", "A bronze sheen and short whiskers give this little catfish its look.", "身上泛着青铜光泽，嘴边一对短须很显眼。"], ["bottom-2", "Panda corydoras", "熊猫鼠鱼", "bottom", 1, 1, 0, 1.2, "Tiny", "3–6", "", "Look for its black eye mask and dark tail spot against a pale body.", "浅色身体配黑眼罩和黑尾斑，像水底的小熊猫。"], ["bottom-3", "Bristlenose pleco", "胡子异型鱼", "bottom", 2, 1, 0, 1.2, "Small", "6–13", "", "Little bristles on its flattened snout look like a short beard.", "头部扁平，吻端有小突起，像长了短胡子。"], ["bottom-4", "Pond loach", "泥鳅", "bottom", 3, 1, 0, 1.2, "Small", "8–18", "", "Tiny brown spots and short whiskers mark its slender body.", "细长的身体有褐色小斑和一圈短须。"], ["bottom-5", "Kuhli loach", "库利鳅", "bottom", 4, 1, 0, 1.2, "Small", "6–11", "", "Orange and black bands make its long body look like a striped ribbon.", "一节橙、一节黑，长身子像一条条纹丝带。"], ["bottom-6", "Clown loach", "小丑鳅", "bottom", 5, 1, 0, 1.2, "Small", "9–20", "", "Bold black bands cross its orange body. It has a stockier shape than a kuhli loach.", "橙底上有几道粗黑纹，身子比库利鳅结实。"], ["bottom-7", "Brown bullhead", "褐牛头鲶", "bottom", 6, 1, 0, 1.2, "Medium", "14–28", "", "It has a round head, long dark whiskers and mottled brown markings.", "圆头配深色长须，褐色斑纹和河底颜色很接近。"], ["bottom-8", "White sucker", "白亚口鱼", "bottom", 7, 2, 0, 1.0, "Medium", "23–50", "", "Its mouth points downward and looks like a little suction cup from the side.", "嘴巴朝下，侧面看像个小吸盘。"], ["bottom-9", "Channel catfish", "斑点叉尾鮰", "bottom", 8, 2, 0, 1.0, "Large", "28–68", "", "It has long whiskers and a deeply forked tail.", "它也有长须，分叉很深的尾巴是另一个线索。"], ["bottom-10", "Lake sturgeon", "湖鲟", "bottom", 9, 2, 0, 1.0, "Large", "50–110", "", "Rows of hard plates look like armour, and the upper half of its tail is longer.", "背上的成排硬板像一列小铠甲，尾鳍上半片较长。"], ["reef-1", "Ocellaris clownfish", "眼斑小丑鱼", "reef", 0, 1, 0, 1.2, "Small", "6–11", "", "Three white bands divide its orange body, each outlined in black.", "三道白条把橙色鱼身分开，白条边缘有细黑线。"], ["reef-2", "Palette surgeonfish", "蓝倒吊", "reef", 1, 1, 0, 1.2, "Small", "10–20", "", "A curved black marking and a yellow tail stand out on its cobalt-blue body.", "钴蓝色身体配黄尾，身侧有一块弯弯的黑纹。"], ["reef-3", "Threadfin butterflyfish", "丝蝴蝶鱼", "reef", 2, 1, 0, 1.2, "Small", "10–18", "", "A dark band crosses its eye, and its body changes to bright yellow near the tail.", "头上有黑色眼带，身体后段转成鲜黄。"], ["reef-4", "Flame angelfish", "火焰神仙鱼", "reef", 3, 1, 0, 1.2, "Small", "7–11", "", "Dark vertical bars cross its red-orange sides, with a touch of bright blue along the fins.", "橘红身体有深色竖纹，鳍边带一点亮蓝。"], ["reef-5", "Royal gramma", "皇家拟雀鲷", "reef", 4, 1, 0, 1.2, "Tiny", "4–8", "", "It looks like two colours stitched together: purple in front and yellow in back.", "鱼身前紫后黄，像把两块颜色拼在一起。"], ["reef-6", "Pajama cardinalfish", "睡衣天竺鲷", "reef", 5, 1, 0, 1.2, "Tiny", "5–9", "", "A dark band marks its middle, and spots on the back half look like a pyjama pattern.", "中间是深色带，后半身的斑点像睡衣花纹。"], ["reef-7", "Yellow tang", "黄倒吊", "reef", 6, 1, 0, 1.2, "Small", "9–18", "", "This fish is almost entirely yellow, with a little snout that projects forward.", "几乎全身明黄，微微向前伸出的吻也很好认。"], ["reef-8", "Copperband butterflyfish", "铜带蝴蝶鱼", "reef", 7, 1, 0, 1.2, "Small", "8–16", "", "Copper-orange bands cross its white body, and its long snout is as thin as a paintbrush.", "橘铜色条带围着白色身子，吻像一支细笔。"], ["reef-9", "Mandarinfish dragonet", "麒麟鱼", "reef", 8, 1, 0, 1.2, "Tiny", "4–8", "", "Blue-green and orange swirls cover its body, and its side fins open like fans.", "青蓝和橙色互相绕成波纹，胸鳍像两面小扇。"], ["reef-10", "Bumphead parrotfish", "隆头鹦嘴鱼", "reef", 9, 2, 0, 1.0, "Medium", "24–60", "", "Its forehead bulges, and its pale mouth looks like a parrot’s beak.", "额头鼓鼓的，嘴像浅色的鹦鹉喙。"], ["coast-1", "European sprat", "欧洲小沙丁鱼", "coast", 0, 1, 0, 1.2, "Small", "8–14", "", "This slim, silvery fish looks like a tiny flash of light in the water.", "细长的银白鱼身像一小片亮片。"], ["coast-2", "Atlantic herring", "大西洋鲱", "coast", 1, 2, 0, 1.0, "Medium", "18–35", "", "A dark blue-grey back contrasts with its bright silver sides.", "一条深蓝灰色的背，配着银亮的侧身。"], ["coast-3", "Atlantic mackerel", "大西洋鲭", "coast", 2, 2, 0, 1.0, "Medium", "25–45", "", "Wavy dark lines cross its back, with a row of little fins just ahead of its tail.", "背上一连串弯弯的深纹，尾前有一列小鳍。"], ["coast-4", "Japanese anchovy", "日本鳀", "coast", 3, 2, 0, 1.0, "Small", "10–18", "", "A silver stripe runs along its side, and its snout sticks out past its small mouth.", "银带直直地跨过身侧，吻尖探在小嘴前面。"], ["coast-5", "European seabass", "欧洲海鲈", "coast", 4, 2, 0, 1.0, "Medium", "24–60", "", "Two separate dorsal fins break up its long, silver-grey silhouette.", "细长银灰的轮廓上，有前后两段分开的背鳍。"], ["coast-6", "Red seabream", "真鲷", "coast", 5, 2, 0, 1.0, "Medium", "22–55", "", "Scattered pale-blue dots decorate the tall sides of its pinkish body.", "浅红的身体点着稀疏浅蓝斑，鱼身侧面较高。"], ["coast-7", "European flounder", "欧洲川鲽", "coast", 6, 2, 0, 1.0, "Medium", "18–38", "", "Both eyes sit on the same side of its flat body, like a leaf gliding over the seabed.", "两只眼挨在扁身的同一面，像贴着海底游的叶片。"], ["coast-8", "Spotted garden eel", "花园鳗", "coast", 7, 2, 0, 1.0, "Medium", "20–40", "", "Small dark spots run along its thin body, which bends like a loose string.", "细细的身子带黑点，弯起来像一根小琴弦。"], ["coast-9", "Big-belly seahorse", "大腹海马", "coast", 8, 2, 0, 1.0, "Medium", "15–30", "", "A horse-like head, a round belly and a curled tail make it easy to recognise.", "马一样的头、大大的肚子和卷尾，远远就能认出来。"], ["coast-10", "Atlantic cod", "大西洋鳕", "coast", 9, 3, 2, 1.486, "Large", "40–90", "", "Look for the short whisker under its chin and the three fins along its back.", "下巴有一根短须，背上可以数到三段背鳍。"], ["ocean-1", "Japanese flying fish", "飞鱼", "ocean", 0, 2, 0, 1.0, "Medium", "20–36", "", "With its wide side fins spread, its outline looks like a tiny glider.", "展开宽大的胸鳍，轮廓像一架小滑翔机。"], ["ocean-2", "Mahi-mahi", "鲯鳅", "ocean", 1, 2, 0, 1.0, "Large", "35–85", "", "Gold and blue-green colour its long body, with a dorsal fin that stretches almost to the tail.", "金黄与青绿渐变的长身，头顶到尾前是一条长背鳍。"], ["ocean-3", "Opah", "月鱼", "ocean", 2, 2, 0, 1.0, "Large", "40–95", "", "Bright spots dot its round side, and its red fins give it a warm-coloured edge.", "圆圆的侧身带亮斑，红色鳍像一圈暖色边。"], ["ocean-4", "Skipjack tuna", "鲣鱼", "ocean", 3, 2, 0, 1.0, "Large", "35–75", "", "Long, dark stripes near its belly help identify it among other tunas.", "深色长纹主要在腹部附近，是它和别的金枪鱼的区别。"], ["ocean-5", "Yellowfin tuna", "黄鳍金枪鱼", "ocean", 4, 2, 0, 1.0, "Large", "55–110", "", "Two long yellow fins and a row of smaller yellow fins near the tail stand out.", "长长的黄色背鳍、臀鳍和尾前的小黄鳍很好认。"], ["ocean-6", "Blue shark", "大青鲨", "ocean", 5, 2, 0, 1.0, "Giant", "80–180", "", "Its blue back and pale underside frame a pair of long, curved side fins.", "蓝背、白腹，胸鳍长得像两片弯翼。"], ["ocean-7", "Swordfish", "剑鱼", "ocean", 6, 3, 2, 1.486, "Giant", "100–220", "", "Its snout extends like a sword, and its tail curves into a crescent.", "吻向前伸成长剑形，尾巴弯出一道新月。"], ["ocean-8", "Atlantic bluefin tuna", "大西洋蓝鳍金枪鱼", "ocean", 7, 3, 2, 1.486, "Giant", "105–230", "", "A sturdy, streamlined blue-and-silver body is paired with relatively short side fins.", "敦实流线的鱼身呈深蓝和银白，胸鳍较短。"], ["ocean-9", "Ocean sunfish", "翻车鱼", "ocean", 8, 3, 2, 1.486, "Giant", "80–180", "", "Its body is round and flat, with tall fins above and below it and a rounded rear edge.", "圆扁身体的后缘像被收圆了，巨大的上下鳍很显眼。"], ["ocean-10", "Giant oarfish", "皇带鱼", "ocean", 9, 5, 3, 1.9763, "Giant", "220–520", "", "A long silver body and a red dorsal fin make it look like a ribbon in the water.", "银亮的细长鱼身配红色背鳍，像一条会摆动的彩带。"], ["mesozoic-1", "Saurichthys", "三叠长吻鱼", "mesozoic", 0, 3, 2, 0.8024, "Large", "65–120", "Triassic", "Its long snout and slender body are paired with a dorsal fin set close to the tail.", "长吻细身，背鳍的位置偏向尾部。"], ["mesozoic-2", "Birgeria", "贝格鱼", "mesozoic", 1, 3, 2, 0.8024, "Giant", "95–180", "Triassic", "A large head gives this long, slender Triassic fish a distinctive profile.", "细长的侧影配着较大的头，在三叠纪这一页很好认。"], ["mesozoic-3", "Dapedium", "大鳞鱼", "mesozoic", 2, 3, 2, 0.9213, "Medium", "18–45", "Jurassic", "Geometric hard scales cover its round, flat body like the plates of a little shield.", "圆扁鱼身覆着几何形硬鳞，像一面会游动的小盾。"], ["mesozoic-4", "Lepidotes", "鳞齿鱼", "mesozoic", 3, 3, 2, 0.9213, "Large", "28–65", "Jurassic", "Rows of hard scales cover its sturdy body, which ends in a short, broad tail.", "粗壮身体有一排排硬鳞，尾部短而宽。"], ["mesozoic-5", "Pachycormus", "厚茎鱼", "mesozoic", 4, 3, 2, 0.9213, "Large", "45–105", "Jurassic", "Its long side fins sweep backward, and its streamlined body looks like a silver spindle.", "弯长的胸鳍向后掠，身形像一枚银色梭子。"], ["mesozoic-6", "Leedsichthys", "利兹鱼", "mesozoic", 5, 5, 5, 1.2253, "Giant", "720–1300", "Jurassic", "A gigantic Jurassic bony fish whose broad mouth and forked tail stand out on the page.", "侏罗纪海里的巨型硬骨鱼，宽嘴和叉尾占了图鉴上很大的位置。"], ["mesozoic-7", "Xiphactinus", "剑射鱼", "mesozoic", 6, 5, 4, 1.3834, "Giant", "230–480", "Cretaceous", "A long silver body and a prominent lower jaw give this Cretaceous fish a powerful profile.", "银色长身和突出的下颌，让这种白垩纪鱼看起来很有劲。"], ["mesozoic-8", "Enchodus", "长牙鱼", "mesozoic", 7, 3, 2, 1.0402, "Large", "45–105", "Cretaceous", "Long fangs stand out at the front of its small mouth. The illustration shows just the tips.", "小小的嘴前有醒目长牙，图里只露出一点尖。"], ["mesozoic-9", "Bonnerichthys", "博纳鱼", "mesozoic", 8, 5, 4, 1.3834, "Giant", "240–470", "Cretaceous", "Its broad mouth gives it a silhouette a little like Leedsichthys, but it swam in the later Cretaceous.", "嘴很宽，轮廓有点像利兹鱼，年代在后面的白垩纪。"], ["mesozoic-10", "Cretoxyrhina", "白垩鲨", "mesozoic", 9, 5, 4, 1.3834, "Giant", "280–520", "Cretaceous", "It has a dark back and pale belly, with a stockier build than the blue shark.", "鲨鱼形轮廓，深灰背、浅色腹，身体比大青鲨敦实。"], ["paleozoic-1", "Cephalaspis", "头甲鱼", "paleozoic", 0, 3, 2, 0.4458, "Medium", "20–48", "Devonian", "A wide, flat head shield is shaped like a horseshoe, with eyes near the top.", "扁扁的马蹄形头甲很宽，眼睛靠在头顶。"], ["paleozoic-2", "Coccosteus", "粒骨鱼", "paleozoic", 1, 3, 2, 0.4458, "Medium", "24–44", "Devonian", "Its front half looks armoured, with a clear seam between the head and chest plates.", "前半身像一套骨甲，头甲和胸甲之间有一条清楚的接缝。"], ["paleozoic-3", "Bothriolepis", "沟鳞鱼", "paleozoic", 2, 3, 2, 0.4458, "Large", "20–65", "Devonian", "Two small jointed fins extend from the sides of its box-shaped armour.", "扁方的甲壳两侧伸着一对带关节的小鳍。"], ["paleozoic-4", "Dunkleosteus", "邓氏鱼", "paleozoic", 3, 5, 4, 0.5929, "Giant", "190–350", "Devonian", "Heavy armour covers its front half, and a pair of bony plates stands out at its mouth.", "厚厚的头甲包住前半身，口前两片骨板很特别。"], ["paleozoic-5", "Cladoselache", "裂口鲨", "paleozoic", 4, 3, 2, 0.4458, "Giant", "80–175", "Devonian", "A short snout, long body and strong tail define its early shark-like profile.", "短吻、长身和有力的尾鳍，是这条早期鲨形鱼的轮廓。"], ["paleozoic-6", "Materpiscis", "母鱼", "paleozoic", 5, 3, 2, 0.4458, "Medium", "18–30", "Devonian", "A little armoured fish with warm reddish-brown plates in this illustration.", "小小的骨甲鱼，图鉴把甲片画成暖红棕色。"], ["paleozoic-7", "Stethacanthus", "胸脊鲨", "paleozoic", 6, 5, 3, 0.751, "Large", "45–100", "Carboniferous", "The flat-topped structure on its back looks like a little anvil.", "背上那块平顶突起像个小铁砧。"], ["paleozoic-8", "Falcatus", "镰鳍鲨", "paleozoic", 7, 3, 2, 0.5647, "Medium", "22–42", "Carboniferous", "The fish shown here has a slender spine that curves forward from its back.", "图鉴画的是有弯棘的个体，细棘从背部向前弯。"], ["paleozoic-9", "Acanthodes", "棘鱼", "paleozoic", 8, 3, 2, 0.6836, "Medium", "15–35", "Permian", "Short spines sit in front of its delicate fins, giving it a light, slender outline.", "纤细鱼鳍前有短棘，整条鱼的轮廓轻巧。"], ["paleozoic-10", "Helicoprion", "旋齿鲨", "paleozoic", 9, 5, 5, 0.9091, "Giant", "210–420", "Permian", "The spiral of teeth in its lower jaw is one of this collection’s most striking details.", "下颌里的牙呈螺旋排列，是这册最醒目的细节之一。"], ["origins-1", "Haikouichthys", "海口鱼", "origins", 0, 5, 5, 0.1976, "Tiny", "2–4", "Cambrian", "A small early vertebrate from the Cambrian with a simple fishlike outline.", "来自寒武纪的小型早期脊椎动物，鱼形轮廓很简单。"], ["origins-2", "Myllokunmingia", "昆明鱼", "origins", 1, 5, 4, 0.1976, "Tiny", "2–4", "Cambrian", "A soft, slender body has slight segment markings and is shown here in pale terracotta.", "柔软的细身带一点节纹，图鉴把它画成浅陶红色。"], ["origins-3", "Metaspriggina", "后斯普里格鱼", "origins", 2, 3, 2, 0.1486, "Tiny", "5–9", "Cambrian", "V-shaped muscle bands mark its slender body, with two eyes near the front.", "细身有一节节的 V 形肌肉纹，眼睛长在靠前的位置。"], ["origins-4", "Arandaspis", "阿兰达甲鱼", "origins", 3, 3, 2, 0.2378, "Small", "10–20", "Ordovician", "Hard armour covers the long front of its body, which narrows into a thin tail.", "长长的前端覆着硬甲，后端收成细尾。"], ["origins-5", "Sacabambaspis", "萨卡班甲鱼", "origins", 4, 3, 2, 0.2378, "Medium", "17–29", "Ordovician", "Its eyes sit at the front of a broad head that leads into a narrow tail, giving it a wide-eyed look.", "两只眼睛靠前，身体宽头细尾，神情有点呆萌。"], ["origins-6", "Astraspis", "星甲鱼", "origins", 5, 3, 2, 0.2378, "Small", "12–23", "Ordovician", "Star-like speckles on its armour are a distinctive clue in this illustration.", "甲面的小斑点像一颗颗星星，这也是图里的识别线索。"], ["origins-7", "Jamoytius", "杰莫伊鱼", "origins", 6, 3, 2, 0.3269, "Small", "11–22", "Silurian", "It has a long, eel-like outline with a low fin fold.", "轮廓细长如鳗，鳍在身侧显得很低。"], ["origins-8", "Thelodus", "花鳞鱼", "origins", 7, 3, 2, 0.3269, "Small", "10–23", "Silurian", "Numerous tiny scales give its body a finely speckled look.", "身上密布的小鳞装点出一片细细的斑。"], ["origins-9", "Guiyu", "鬼鱼", "origins", 8, 3, 2, 0.3269, "Medium", "23–40", "Silurian", "Clear scales and thick, fleshy fins give this late Silurian fish its distinctive shape.", "带着清晰的鳞甲和有厚度的鳍，来自晚志留世的水域。"], ["origins-10", "Entelognathus", "初始全颌鱼", "origins", 9, 3, 2, 0.3269, "Small", "14–25", "Silurian", "Thick plates cover the front of its head, and its jawline is clearly visible.", "头前有厚厚的甲片和辨得出的颌部轮廓。"]];
 // ================= FISHING at Riverside Park, and the AQUARIUM (Dec 2026) =================
 // Cast the line, a fish bites, spell words to reel it in. Easy fish need 1 word, bigger ones 2, precious ones 3,
-// very rare ones 5. Every catch joins your aquarium. The aquarium buys the precious ones: a 3-word fish pays $2, a
-// 5-word fish $3-5. Finishing an album (a set of fish by home or by age) pays once: easy $5, hard $10-15.
-// How often each kind bites: 1 word 45%, 2 words 30%, 3 words 15%, 5 words 10%.
+// very rare ones 5. Every catch joins your aquarium. The aquarium buys the precious ones (the price in the guide, up
+// to $5) every time you catch one. Finishing an album pays once: $5 to $15 (in the guide).
 // The words: first the Mistake notebook; when that is empty, the next new words of the daily lessons (a word got
 // right here counts as learned there, a word missed goes into the notebook), then words already learned.
 // A fish gets away after 2 misses.
-//   S.fish = { caught: { <fish>: count }, albums: { <album>: 1 }, earned: coins from the aquarium }
-const FISH_ALBUMS = [
-  { id: 'pond', name: 'Pond & River', prize: 5, note: 'Fish of ponds, lakes and rivers' },
-  { id: 'reef', name: 'Coral Reef', prize: 5, note: 'Bright fish of warm sea reefs' },
-  { id: 'ocean', name: 'Big Ocean', prize: 10, note: 'Giants of the open sea' },
-  { id: 'deep', name: 'Deep Sea', prize: 12, note: 'Strange fish from the dark deep' },
-  { id: 'ancient', name: 'Ancient Fish', prize: 15, note: 'Fish from millions of years ago, and their old relatives' },
-];
-// id, name, album, words, price (paid by the aquarium), shape, colours [body, belly, fins], features
-const FISH = [
-  ['goldfish', 'Goldfish', 'pond', 1, 0, 'std', ['#f28c28', '#ffd27a', '#ff6a3d'], ['bigtail']],
-  ['carp', 'Carp', 'pond', 1, 0, 'std', ['#a08a4e', '#e6d39a', '#7d6a35'], ['whiskers', 'scales']],
-  ['catfish', 'Catfish', 'pond', 1, 0, 'long', ['#6b6f72', '#b9b4a6', '#4d5154'], ['whiskers']],
-  ['koi', 'Koi', 'pond', 2, 0, 'std', ['#fbf6ec', '#ffffff', '#f2f0ea'], ['spots:#e8532f', 'bigtail']],
-  ['trout', 'Rainbow Trout', 'pond', 2, 0, 'long', ['#7f9c6e', '#efe6cf', '#6c8a5c'], ['band:#e97a8c', 'spots:#3d4a35']],
-  ['pike', 'Pike', 'pond', 2, 0, 'long', ['#5f8a3e', '#dfe7b0', '#4f7433'], ['spots:#d9e59a']],
-  ['clownfish', 'Clownfish', 'reef', 1, 0, 'std', ['#f47a20', '#f9a04a', '#f47a20'], ['stripes:#ffffff']],
-  ['bluetang', 'Blue Tang', 'reef', 1, 0, 'std', ['#2f6fe0', '#5a92f0', '#1b3f8c'], ['tailcolor:#f6d23c', 'band:#16244d']],
-  ['butterfly', 'Butterflyfish', 'reef', 1, 0, 'tall', ['#f6d23c', '#fff0a0', '#f2b81c'], ['eyestripe']],
-  ['angelfish', 'Angelfish', 'reef', 2, 0, 'tall', ['#d8dde6', '#ffffff', '#b6bdc9'], ['stripes:#30343d', 'longfins']],
-  ['puffer', 'Pufferfish', 'reef', 2, 0, 'round', ['#e8c66a', '#fff4cc', '#c9a447'], ['spots:#6b5a2a', 'spikes']],
-  ['parrotfish', 'Parrotfish', 'reef', 2, 0, 'std', ['#2ec4b6', '#9df0e0', '#f07ab0'], ['beak', 'scales']],
-  ['tuna', 'Tuna', 'ocean', 2, 0, 'torpedo', ['#2b4a7a', '#d8dde6', '#f2c230'], []],
-  ['swordfish', 'Swordfish', 'ocean', 3, 2, 'torpedo', ['#4a5f86', '#cfd6e2', '#3b4c6c'], ['sword']],
-  ['hammerhead', 'Hammerhead Shark', 'ocean', 3, 2, 'shark', ['#8b97a5', '#e4e8ec', '#717d8b'], ['hammer']],
-  ['manta', 'Manta Ray', 'ocean', 3, 2, 'ray', ['#2f3542', '#e9edf2', '#232833'], []],
-  ['sunfish', 'Ocean Sunfish', 'ocean', 3, 2, 'sunfish', ['#a9b2bb', '#e3e7ea', '#8b949d'], []],
-  ['whaleshark', 'Whale Shark', 'ocean', 5, 4, 'shark', ['#33527a', '#e4e8ec', '#28415f'], ['spots:#ffffff', 'big']],
-  ['lantern', 'Lanternfish', 'deep', 2, 0, 'long', ['#3b4d6b', '#8fa1bd', '#2b3a52'], ['glow']],
-  ['angler', 'Anglerfish', 'deep', 3, 2, 'round', ['#5a3e36', '#7d5a4e', '#3f2a24'], ['lure', 'teeth']],
-  ['gulper', 'Gulper Eel', 'deep', 3, 2, 'eel', ['#2a2433', '#4a3f5c', '#1d1824'], ['bigmouth', 'glowtail']],
-  ['oarfish', 'Oarfish', 'deep', 5, 4, 'eel', ['#c9d2dc', '#eef2f6', '#e84a3c'], ['crest']],
-  ['lungfish', 'Lungfish', 'ancient', 3, 2, 'long', ['#7a6a4a', '#b9a77c', '#5f5138'], ['spots:#4a3f2a', 'lobefins']],
-  ['sturgeon', 'Sturgeon', 'ancient', 3, 2, 'long', ['#7d8791', '#cfd5da', '#5d6670'], ['ridge', 'whiskers']],
-  ['coelacanth', 'Coelacanth', 'ancient', 5, 5, 'std', ['#3e5f8a', '#6f8fb6', '#2f4a6e'], ['spots:#d7e2ef', 'lobefins', 'big']],
-  ['dunkle', 'Dunkleosteus', 'ancient', 5, 5, 'std', ['#5d6b52', '#a5ad8f', '#4a5541'], ['armor', 'teeth', 'big']],
-  ['megalodon', 'Megalodon', 'ancient', 5, 5, 'shark', ['#5f6b78', '#dfe3e7', '#4b5560'], ['teeth', 'big']],
-].map(([id, name, album, words, price, shape, c, feat]) => ({ id, name, album, words, price, shape, c, feat }));
+//   S.fish = { caught: { <fish>: count }, albums: { <album>: 1 }, earned: coins from the aquarium, v2: 1 (moved to the guide) }
+// The fish are the user's fish guide (Dec 20, 2026): 10 albums of 10, in fishdata.js (FISH_ALBUMS, FISH_ROWS), pictures
+// in fish/<album>.webp. Each fish has its own chance to bite (all 100 add up to 100%): common 1-word fish 48% in all,
+// 2-word 25%, 3-word 17%, 5-word 10%; within each, the old and strange ones (the dinosaur age and older) are rarer.
+// The same fish can bite again and again: it is all luck.
+const FISH = FISH_ROWS.map(([id, name, zh, album, cell, words, price, bite, size, cm, era, about, zhabout]) => ({ id, name, zh, album, cell, words, price, bite, size, cm, era, about, zhabout }));
 const FISH_BY = Object.fromEntries(FISH.map(f => [f.id, f]));
-const FISH_ODDS = { 1: 45, 2: 30, 3: 15, 5: 10 }, FISH_LINE = 2;
-const fishState = () => (S.fish = S.fish || { caught: {}, albums: {}, earned: 0 });
-
-// ---- drawing a fish: shapes on a small pixel canvas, a dark outline, then shown big and crisp ----
-const FISH_IMG = {};
-function fishURL(f, shadow) {
-  const key = f.id + (shadow ? '-s' : ''); if (FISH_IMG[key]) return FISH_IMG[key];
-  const W = 72, H = 44, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const [body, belly, fin] = f.c, fe = n => f.feat.find(s => s.split(':')[0] === n), col = n => (fe(n) || '').split(':')[1];
-  const poly = (pts, color) => { x.fillStyle = color; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); };
-  const ell = (cx, cy, rx, ry, color) => { x.fillStyle = color; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill(); };
-  let hx = 52, hy = 21, eye = [56, 18], mouth = [62, 23];       // head, eye, mouth (the fish faces right)
-  const s = f.shape;
-  if (s === 'ray') {
-    poly([[36, 4], [66, 24], [36, 30], [6, 24]], body); poly([[36, 30], [30, 42], [33, 30]], fin);
-    poly([[60, 22], [68, 16], [66, 25]], fin); poly([[24, 24], [36, 28], [48, 24], [36, 26]], belly); eye = [52, 18]; mouth = null;
-  } else {
-    const B = { std: [34, 22, 20, 11], tall: [36, 22, 15, 15], round: [36, 23, 15, 13], long: [36, 22, 25, 7], eel: [36, 22, 30, 5], torpedo: [36, 22, 24, 9], shark: [36, 23, 25, 9], sunfish: [36, 22, 16, 16] }[s];
-    const [bx, by, rx, ry] = B; hx = bx + rx - 4; hy = by - 1; eye = [bx + rx - 7, by - Math.max(3, ry * 0.4)]; mouth = [bx + rx, by + 1];
-    const tx = bx - rx + 2;                                       // where the tail joins
-    if (s === 'sunfish') { poly([[bx - 6, by - 14], [bx + 2, by - 16], [bx - 2, 2], [bx - 8, 3]], fin); poly([[bx - 6, by + 14], [bx + 2, by + 16], [bx - 2, 42], [bx - 8, 41]], fin); poly([[tx, by - 12], [tx - 4, by], [tx, by + 12], [tx + 3, by]], fin); }
-    else if (s === 'shark' || s === 'torpedo') { poly([[tx + 2, by], [tx - 10, by - 14], [tx - 6, by], [tx - 10, by + 10]], fin); poly([[bx - 4, by - ry + 1], [bx + 4, by - ry - 11], [bx + 8, by - ry + 1]], fin); poly([[bx + 4, by + ry - 2], [bx - 2, by + ry + 7], [bx + 10, by + ry - 1]], fin); }
-    else if (s === 'eel') { poly([[tx, by - 2], [tx - 8, by - 5], [tx - 8, by + 5], [tx, by + 2]], fin); }
-    else { const big = fe('bigtail') ? 1.6 : 1; poly([[tx + 3, by], [tx - 12 * big, by - 11 * big], [tx - 8 * big, by], [tx - 12 * big, by + 11 * big]], fe('tailcolor') ? col('tailcolor') : fin); }
-    if (s === 'tall' || fe('longfins')) { poly([[bx - 8, by - ry + 2], [bx + 2, by - ry - 12], [bx + 8, by - ry + 2]], fin); poly([[bx - 8, by + ry - 2], [bx + 2, by + ry + 12], [bx + 8, by + ry - 2]], fin); }
-    else if (s === 'std' || s === 'round' || s === 'long') poly([[bx - 6, by - ry + 2], [bx + 2, by - ry - 6], [bx + 8, by - ry + 2]], fin);
-    if (fe('crest')) poly([[bx - rx + 2, by - ry + 1], [bx + rx - 2, by - ry - 5], [bx + rx - 4, by - ry + 2]], fin);
-    if (fe('ridge')) for (let i = -18; i <= 14; i += 8) poly([[bx + i, by - ry + 1], [bx + i + 3, by - ry - 4], [bx + i + 6, by - ry + 1]], '#e9edf0');
-    if (fe('sword')) poly([[bx + rx - 2, by - 2], [71, by - 1], [bx + rx - 2, by + 1]], '#c9d0da');
-    ell(bx, by, rx, ry, body);
-    x.save(); x.beginPath(); x.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2); x.clip();
-    x.fillStyle = belly; x.fillRect(bx - rx, by + ry * 0.25, rx * 2, ry);
-    if (fe('band')) { x.fillStyle = col('band'); x.fillRect(bx - rx, by - 2, rx * 2, 3); }
-    if (fe('stripes')) { x.fillStyle = col('stripes'); for (const k of [0.35, 0.65]) x.fillRect(bx - rx + rx * 2 * k - 2, by - ry, 4, ry * 2); }
-    if (fe('eyestripe')) { x.fillStyle = '#2b2622'; x.fillRect(bx + rx - 11, by - ry, 3, ry * 2); }
-    if (fe('spots')) { x.fillStyle = col('spots'); for (let i = 0; i < 9; i++) { const a = hash(i * 31 + 7), b = hash(i * 57 + 11); x.fillRect(bx - rx + 4 + a * (rx * 2 - 10), by - ry + 2 + b * (ry * 1.4), 2, 2); } }
-    if (fe('scales')) { x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 12; i++) x.fillRect(bx - rx + 5 + (i % 6) * 5, by - 3 + Math.floor(i / 6) * 4, 2, 1); }
-    if (fe('armor')) { x.fillStyle = '#8c8f86'; x.fillRect(bx + rx - 14, by - ry, 14, ry * 2); }
-    if (fe('glow')) { x.fillStyle = '#9ff2ff'; for (let i = 0; i < 5; i++) x.fillRect(bx - rx + 8 + i * 8, by + 3, 2, 2); }
-    x.restore();
-    if (fe('hammer')) poly([[hx - 2, by - 9], [hx + 5, by - 9], [hx + 5, by + 6], [hx - 2, by + 6]], body), eye = [hx + 3, by - 7];
-    if (fe('beak')) poly([[mouth[0] - 2, by - 2], [mouth[0] + 3, by + 1], [mouth[0] - 2, by + 3]], '#f3f0e6');
-    if (fe('bigmouth')) poly([[bx + rx - 10, by - 1], [71, by - 7], [71, by + 7]], '#4a3f5c');
-    if (fe('lobefins')) { ell(bx - 2, by + ry, 4, 3, fin); ell(bx + 8, by + ry - 1, 4, 3, fin); }
-    if (fe('spikes')) { x.fillStyle = belly; for (let i = 0; i < 6; i++) x.fillRect(bx - rx + 4 + i * 5, by - ry - 2, 1, 2); }
-    if (fe('lure')) { x.strokeStyle = '#3f2a24'; x.lineWidth = 1; x.beginPath(); x.moveTo(hx - 4, by - ry + 1); x.quadraticCurveTo(hx + 6, by - ry - 10, hx + 10, by - ry - 2); x.stroke(); ell(hx + 10, by - ry - 1, 2.5, 2.5, '#fff3a0'); }
-    if (fe('glowtail')) ell(tx - 7, by, 2.5, 2.5, '#ff7ab0');
+const FISH_RARITY = { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 5: 'Legendary' };
+const FISH_LINE = 2;
+// the fish of the first fishing days (Dec 2026, drawn by the game) that are in the guide too
+const FISH_OLD = { goldfish: 'pond-1', carp: 'carps-7', catfish: 'bottom-9', trout: 'rivers-9', pike: 'rivers-10', clownfish: 'reef-1',
+  bluetang: 'reef-2', butterfly: 'reef-3', angelfish: 'pond-10', parrotfish: 'reef-10', tuna: 'ocean-8', swordfish: 'ocean-7', sunfish: 'ocean-9',
+  oarfish: 'ocean-10', sturgeon: 'bottom-10', dunkle: 'paleozoic-4' };   // (koi, puffer, hammerhead, manta, whale shark and a few others are not in the guide)
+function fishState() {
+  const F = S.fish = S.fish || { caught: {}, albums: {}, earned: 0 };
+  if (!F.v2) {                                   // catches from before the guide: kept where the guide has the same fish
+    const caught = {};
+    for (const [k, n] of Object.entries(F.caught || {})) { const id = FISH_BY[k] ? k : FISH_OLD[k]; if (id) caught[id] = (caught[id] || 0) + n; }
+    F.caught = caught; F.albums = {}; F.v2 = 1;     // the albums are new: each pays once when it is finished
   }
-  if (fe('whiskers')) { x.strokeStyle = '#3a3226'; x.lineWidth = 1; x.beginPath(); x.moveTo(mouth[0] - 2, mouth[1]); x.lineTo(mouth[0] + 4, mouth[1] + 6); x.moveTo(mouth[0] - 4, mouth[1]); x.lineTo(mouth[0], mouth[1] + 8); x.stroke(); }
-  if (fe('teeth') && mouth) { x.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) x.fillRect(mouth[0] - 7 + i * 3, mouth[1] - 1, 1, 2); }
-  // crisp pixels: no half-see-through edges, then a dark outline round everything
-  const im = x.getImageData(0, 0, W, H), d = im.data, solid = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) { solid[i] = d[i * 4 + 3] > 110 ? 1 : 0; d[i * 4 + 3] = solid[i] ? 255 : 0; }
-  for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
-    const i = yy * W + xx; if (solid[i]) continue;
-    if ((xx > 0 && solid[i - 1]) || (xx < W - 1 && solid[i + 1]) || (yy > 0 && solid[i - W]) || (yy < H - 1 && solid[i + W])) { d[i * 4] = 43; d[i * 4 + 1] = 29; d[i * 4 + 2] = 20; d[i * 4 + 3] = 255; }
-  }
-  if (shadow) for (let i = 0; i < W * H; i++) if (d[i * 4 + 3]) { d[i * 4] = 60; d[i * 4 + 1] = 70; d[i * 4 + 2] = 90; }
-  x.putImageData(im, 0, 0);
-  if (!shadow) {                                                  // the eye goes on last, over the outline pass
-    x.fillStyle = '#ffffff'; x.fillRect(Math.round(eye[0]) - 1, Math.round(eye[1]) - 1, 3, 3); x.fillStyle = '#16110c'; x.fillRect(Math.round(eye[0]), Math.round(eye[1]), 2, 2);
-  }
-  return FISH_IMG[key] = c.toDataURL();
+  return F;
 }
-const fishImg = (f, cls = '', shadow = false) => `<img class="fishimg ${cls}" src="${fishURL(f, shadow)}" alt="">`;
-
-// ---- which fish bites ----
+// ---- a fish picture: its cell of the album's sheet (5 x 2 cells); a dark shape until it is caught ----
+function fishImg(f, cls = '', shadow = false) {
+  const c = f.cell % 5, r = Math.floor(f.cell / 5);
+  return `<span class="fishimg fsp ${cls} ${shadow ? 'shadow' : ''}" role="img" aria-label="${shadow ? 'unknown fish' : esc(f.name)}" style="background-image:url(fish/${f.album}.webp);background-position:${c * 25}% ${r * 100}%"></span>`;
+}
+// ---- which fish bites: each by its own chance ----
 function pickFish() {
-  let r = Math.random() * 100, tier = 1;
-  for (const t of [1, 2, 3, 5]) { if (r < FISH_ODDS[t]) { tier = t; break; } r -= FISH_ODDS[t]; }
-  const pool = FISH.filter(f => f.words === tier); return pool[Math.floor(Math.random() * pool.length)];
+  let r = Math.random() * FISH.reduce((a, f) => a + f.bite, 0);
+  for (const f of FISH) { r -= f.bite; if (r < 0) return f; }
+  return FISH[0];
 }
 // ---- the words: Mistake notebook first, then the daily lessons' next new words, then learned ones ----
 function fishNextWord(used) {
@@ -13937,8 +13865,10 @@ function fishLanded() {
   $('#fishBody').innerHTML = `<div class="panel fishcatch">
       ${first ? '<span class="newtag">New</span>' : ''}
       <div class="fishbig">${fishImg(f)}</div>
-      <h2 class="center">You caught a ${esc(f.name)}!</h2>
-      <p class="center">${stars(f.words)} \u00b7 ${esc(al.name)} album</p>
+      <h2 class="center">You caught a ${esc(f.name)}! <span class="muted">${esc(f.zh)}</span></h2>
+      <p class="center">${stars(f.words)} ${FISH_RARITY[f.words]} \u00b7 ${esc(al.name)} album</p>
+      <p class="center small">${esc(f.size)} \u00b7 ${esc(f.cm)} cm${f.era ? ` \u00b7 ${esc(f.era)} period` : ''}</p>
+      <p class="center fishabout">${esc(f.about)}<br><span class="muted">${esc(f.zhabout)}</span></p>
       ${pay ? `<p class="good center">The aquarium pays you ${coinAmt(pay)} for it!</p>` : `<p class="center muted">It swims off to your aquarium.</p>`}
       ${done.map(a => `<p class="good center big">\ud83c\udf89 You finished the <b>${esc(a.name)}</b> album! ${coinAmt(a.prize)}</p>`).join('')}
     </div>
@@ -13949,13 +13879,13 @@ function fishLanded() {
 function renderAqua() {
   const F = fishState(), kinds = Object.keys(F.caught).length;
   $('#aquaBody').innerHTML = `<div class="panel aquatop"><p><b>${kinds}</b> of <b>${FISH.length}</b> kinds of fish \u00b7 the aquarium has paid you ${coinAmt(F.earned || 0)}</p>
-      <p class="muted small">Precious fish (3 words) sell for $2, very rare ones (5 words) for $3\u20135. Finish an album for a prize. Catch fish at Riverside Park!</p>
+      <p class="muted small">The aquarium buys rare fish for $2\u20135 each time you catch one. Finish an album for a prize. Any fish can bite again, so keep fishing at Riverside Park!</p>
       <button class="btn go" id="aquaFish">Go fishing</button></div>`
     + FISH_ALBUMS.map(a => { const list = FISH.filter(x => x.album === a.id), got = list.filter(x => F.caught[x.id]).length;
       return `<div class="panel aquatank"><h2 class="shophead">${esc(a.name)} <small class="muted">${got} / ${list.length}</small> ${F.albums[a.id] ? `<span class="good small">\u2713 prize ${coinAmt(a.prize)} collected</span>` : `<span class="small muted">Finish it: ${coinAmt(a.prize)}</span>`}</h2>
-        <p class="muted small">${esc(a.note)}</p>
+        <p class="muted small">${esc(a.zh)} \u00b7 ${esc(a.note)}</p>
         <div class="fishgrid">${list.map(x => { const n = F.caught[x.id] || 0;
-          return `<div class="fishcard ${n ? 'got' : 'no'}">${fishImg(x, '', !n)}<b>${n ? esc(x.name) : '???'}</b><small>${stars(x.words)}${n > 1 ? ` \u00b7 \u00d7${n}` : ''}</small></div>`; }).join('')}</div></div>`; }).join('');
+          return `<div class="fishcard ${n ? 'got' : 'no'}">${fishImg(x, '', !n)}<b>${n ? esc(x.name) : '???'}</b>${n ? `<small>${esc(x.zh)}</small>` : ''}<small>${stars(x.words)}${n > 1 ? ` \u00b7 \u00d7${n}` : ''}${x.price ? ` \u00b7 ${coinAmt(x.price)}` : ''}</small></div>`; }).join('')}</div></div>`; }).join('');
   $('#aquaFish').addEventListener('click', () => route('fish'));
 }
 function initFish() {
