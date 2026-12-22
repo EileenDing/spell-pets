@@ -48,7 +48,7 @@ def background():
 # key, name, group, place, size (height; rugs: width), x, y (bottom; rugs: centre; ceiling: 0), on
 PIECES = [     # sizes raised Dec 21, 2026 to match the other room sets (they were about 2/3 as big)
   ('moonwindow', 'Moon Window', 'rugs', 'wall', 240, 400, 318, None),
-  ('plumpapercut', 'Plum Papercut', 'lights', 'floor', 78, 400, 228, 'moonwindow'),
+  ('plumpapercut', 'Plum Papercut', 'lights', 'wall', 78, 400, 228, None),   # Dec 21: a wall piece (stuck on the window), so it can be moved anywhere on the glass
   ('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 175, 228, 0, None),     # a pair: one each side of the moon window
   ('fuplaque', 'Fu Plaque', 'lights', 'wall', 100, 690, 215, None),
   ('cnyconsole', 'Carved Console', 'tables', 'floor', 135, 130, 410, None),
@@ -61,8 +61,7 @@ PIECES = [     # sizes raised Dec 21, 2026 to match the other room sets (they we
   ('cloudrug', 'Cloud Rug', 'rugs', 'rug', 360, 420, 462, None),
   ('daybed', 'Cloud Daybed', 'beds', 'floor', 120, 140, 498, None),
   ('elmchair', 'Elm Armchair', 'beds', 'floor', 150, 598, 450, None),
-  ('drumtable', 'Drum Table', 'tables', 'floor', 82, 708, 470, None),
-  ('porcelaintea', 'Porcelain Tea Set', 'cosy', 'floor', 41, 708, 393, 'drumtable'),
+  ('drumtable', 'Drum Table & Tea', 'tables', 'floor', 128, 708, 470, None),   # Dec 21: one picture with its tea set (was two pieces)
 ]
 # the second of the pair (same piece, no entry of its own in the shop)
 EXTRA = [('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 175, 572, 0, None)]

@@ -45,3 +45,6 @@ for nm in ['drumtable', 'cnyconsole', 'displaystand', 'elmchair']:          # (n
 # replaces the one cut from the sheet.
 im = Image.open('elmchair-clean.png').convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox())
 im.thumbnail((360, 360), Image.LANCZOS); im.save('cut/it-elmchair.png'); print('elmchair (clean)', im.size)
+# The drum table: a cleaner picture sent on its own (Dec 21), with its tea set on top (no longer a piece of its own).
+im = Image.open('drumtable-clean.png').convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox())
+im.thumbnail((360, 360), Image.LANCZOS); im.save('cut/it-drumtable.png'); print('drumtable (clean, with tea)', im.size)

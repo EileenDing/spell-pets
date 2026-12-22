@@ -240,8 +240,14 @@ function snapStack(room, it) {
 }
 const ridersOf = (room, host) => (roomIds(room), room.items.filter(i => i.on && i.on === host.u));
 function dropRiders(room, host) { useRoom(room); ridersOf(room, host).forEach(r => { delete r.on; clampItem(r); }); }
+// things stuck on the glass (the papercut): on top of every window and picture, behind everything on the floor
+const WALL_DECALS = ['plumpapercut'];
 function itemZ(room, it, r) { if (FURN[it.k].place === 'ceil') return WALL_Y;   // hanging lamps in front of things on the wall
-  const h = hostOf(room, it); return h ? itemRect(h).y1 + 0.5 : (r || itemRect(it)).y1; }
+  if (WALL_DECALS.includes(it.k)) return CUR_WY - 1;
+  const h = hostOf(room, it); return h ? itemRect(h).y1 : (r || itemRect(it)).y1; }   // a thing on a table is as near as the table
+// drawing order: nearer things later; on a tie the table, then what sits on it, then the pet (Dec 21: a cup on a table
+// was drawn over a pet standing level with the table)
+const drawRank = e => e.pet ? 2 : e.it && e.it.on ? 1 : 0;
 
 // only one bed and one rug at a time: a new one takes the old one's place (box -> basket -> bed)
 const BED_KEYS = ['boxbed', 'basket', 'cushion', 'beanbag', 'hammock', 'bed'];
@@ -257,7 +263,16 @@ function placeItem(room, k, more = false) {
     const cost = same.reduce((s, i) => s + Math.max(0, (itemSize(i.k).w + w) * 0.4 - Math.abs(i.x - x)) * (Math.abs(i.y - F.y) < 90 ? 1 : 0) * (i.k === k ? 3 : 1), 0) + Math.abs(dx) * 0.01;
     if (cost < bestCost) { bestCost = cost; best = x; }
   }
-  const it = { k, x: best, y: F.y }; clampItem(it); room.items.push(it); roomIds(room); if (isStackable(k) && F.set) { it.y = F.y; snapStack(room, it); } return room.items.length - 1;
+  const it = { k, x: best, y: F.y }; clampItem(it); room.items.push(it); roomIds(room);
+  if (isStackable(k) && F.set) {
+    // a piece that sits on another in its room set (stockings on the fireplace, the cup on its table): put it there the
+    // same way if that piece is in this room; otherwise onto whatever is under it
+    const L = ROOM_SETS.map(s => { const me = s.items.find(i => i.k === k && i.on); const hs = me && s.items.find(i => i.k === me.on); return me && hs ? { me, hs } : null; }).find(Boolean);
+    const host = L && room.items.find(i => i.k === L.hs.k && !i.on);
+    if (host) { it.on = host.u; it.x = Math.round(host.x + (L.me.x - L.hs.x)); it.y = Math.round(host.y + (L.me.y - L.hs.y)); }
+    else { it.y = F.y; snapStack(room, it); }
+  }
+  return room.items.length - 1;
 }
 
 // ---- drawing ----
@@ -360,7 +375,7 @@ function drawRoom(c, t, pet, o = {}) {
   const rest = list.filter(e => FURN[e.it.k].place !== 'rug').map(e => ({ ...e, z: itemZ(room, e.it, e.r) }));
   if (pr) rest.push({ pet, pr, hop: o.hostHop != null ? o.hostHop : hopUntil, z: pr.y });
   if (gr) rest.push({ pet: o.guest, pr: gr, hop: o.guestHop || 0, z: gr.y });
-  rest.sort((a, b) => a.z - b.z).forEach(e => {
+  rest.sort((a, b) => (a.z - b.z) || (drawRank(a) - drawRank(b))).forEach(e => {
     if (!e.pet) return drawItem(c, e, o);
     drawRoamer(c, t, e.pet, e.pr, e.hop);
   });
