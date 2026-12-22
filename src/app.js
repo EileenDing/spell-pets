@@ -733,6 +733,15 @@ function renderHome() {
     : stage === 0 ? 'You found a mystery egg! What could be inside? Keep practising and see what happens&hellip;'
     : stage === 1 ? 'The egg is wiggling&hellip; something is moving in there! Keep going!'
     : 'Crack! Crack! A tiny beak&hellip; or a paw? Your new friend is almost here!';
+  // the egg from the Chinese stage tests (zh.js): it hatches at the next stage test passed
+  const zz = S.zh && S.zh.tests ? zhState() : null, zhEgg = !!(zz && zz.egg);
+  $('#zhEggRow').hidden = !zhEgg;
+  if (zhEgg) {
+    $('#eggPanel').hidden = false;
+    $('#zhEggImg').src = URLS.egg1 || (URLS.egg1 = renderEgg(1).toDataURL());
+    const next = ZH_PARTS.find(p => !zhPartDone(p) || zhTestable(p));
+    $('#zhEggNote').innerHTML = `<span class="zh"><b>中文神秘蛋！</b>再通过一次<b>通关测试</b>，它就会孵出一只新宠物${next ? `（学完${next.title}就可以测）` : ''}。</span>`;
+  }
   renderChallenges();
   $('#bookCount').textContent = Object.keys(S.mistakes).length || '';
   renderTeamGoal(); renderCollButton(); claimBossDrops(); renderBossPanel();

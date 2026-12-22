@@ -725,6 +725,9 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .hagq { display: grid; gap: 8px; box-sizing: border-box; max-width: 100%; margin: 0; } .hagq .opts { min-width: 0; } .hagmsg { font-size: 18px; } .hagrow { align-items: center; }
 /* switch pets inside My Home (Dec 21, 2026) */
 .roomswitch { justify-content: center; } .roomswitch .chip-opt img { width: 34px; height: 34px; image-rendering: pixelated; margin-right: 4px; }
+/* the egg from the Chinese stage tests, on the home screen (Dec 22, 2026) */
+.zhegg-row { border-top: 2px dashed rgba(0,0,0,.2); margin-top: 8px; padding-top: 8px; }
+.zhegg-img { filter: hue-rotate(320deg) saturate(1.5); }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -765,7 +768,7 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
     <div class="panel teampanel" id="teamPanel" hidden></div>
     <div class="panel bosspanel" id="bossPanel" hidden></div>
     <div class="panel"><h2>Daily streak</h2><div class="weekrow" id="week"></div><p id="streakNote"></p></div>
-    <div class="panel" id="eggPanel"><h2>Mystery egg</h2><div class="eggrow"><img class="pxi egg" id="eggImg" alt=""><p id="eggNote"></p></div></div>
+    <div class="panel" id="eggPanel"><h2>Mystery egg</h2><div class="eggrow"><img class="pxi egg" id="eggImg" alt=""><p id="eggNote"></p></div><div class="eggrow zhegg-row" id="zhEggRow" hidden><img class="pxi egg wob1 zhegg-img" id="zhEggImg" alt="Chinese mystery egg"><p id="zhEggNote"></p></div></div>
     <div class="panel"><h2>Challenges</h2><div class="chals" id="challenges"></div></div>
     <details class="grownups">
       <summary>For grown-ups</summary>
@@ -12230,6 +12233,15 @@ function renderHome() {
     : stage === 0 ? 'You found a mystery egg! What could be inside? Keep practising and see what happens&hellip;'
     : stage === 1 ? 'The egg is wiggling&hellip; something is moving in there! Keep going!'
     : 'Crack! Crack! A tiny beak&hellip; or a paw? Your new friend is almost here!';
+  // the egg from the Chinese stage tests (zh.js): it hatches at the next stage test passed
+  const zz = S.zh && S.zh.tests ? zhState() : null, zhEgg = !!(zz && zz.egg);
+  $('#zhEggRow').hidden = !zhEgg;
+  if (zhEgg) {
+    $('#eggPanel').hidden = false;
+    $('#zhEggImg').src = URLS.egg1 || (URLS.egg1 = renderEgg(1).toDataURL());
+    const next = ZH_PARTS.find(p => !zhPartDone(p) || zhTestable(p));
+    $('#zhEggNote').innerHTML = `<span class="zh"><b>中文神秘蛋！</b>再通过一次<b>通关测试</b>，它就会孵出一只新宠物${next ? `（学完${next.title}就可以测）` : ''}。</span>`;
+  }
   renderChallenges();
   $('#bookCount').textContent = Object.keys(S.mistakes).length || '';
   renderTeamGoal(); renderCollButton(); claimBossDrops(); renderBossPanel();
