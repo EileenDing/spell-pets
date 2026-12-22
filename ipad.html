@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Spell Pets">
-<style>html{-webkit-text-size-adjust:100%}button,.key,.btn,a,[role=button],canvas{touch-action:manipulation}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);-webkit-tap-highlight-color:transparent}@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}</style>
+<style>html{-webkit-text-size-adjust:100%}button,.key,.btn,a,[role=button],canvas{touch-action:manipulation}body{-webkit-tap-highlight-color:transparent}@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}body{box-sizing:border-box;margin:0}@media (min-width:700px){#stage{gap:10px}#stage .fb:empty{min-height:0}#scr-play{gap:10px}}@media (min-width:1000px) and (orientation:landscape){.wrap:has(>#scr-play:not([hidden])),#scr-play{max-width:1120px}#stage{grid-template-columns:minmax(0,1fr) 330px;column-gap:18px;align-items:start}#stage>*{grid-column:1}#stage>.meaning{grid-column:2;grid-row:1/span 12;align-self:start}#stage .arena{height:300px}}</style>
 
 <title>Spell Pets</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -12284,10 +12284,10 @@ function qShoot() {
   const it = cur(), zh = P.mode === 'zh', w = zh ? ZH_BY[it.id] : BY_ID[it.id];
   const choices = shuffle([w.w, ...w.d]);
   $('#stage').innerHTML = `${zh ? zhHearBtns() + `<p class="zhhint zh">\u542c\u5230\u7684\u662f\u54ea\u4e2a\u5b57\uff1f <span class="zhword">${[...w.words[0]].map(ch => ch === w.id ? '<i class="zhblank"></i>' : esc(ch)).join('')}</span></p>` : hearBtns(w.w) + cueLine(w)}
-   <div class="arena" id="arena"><div class="sun"></div><img class="pxi cloudA" src="${spriteURL('i-cloud', ICONS.cloud)}" alt=""><div class="ground"></div>
+   <div class="arena" id="arena"><img class="pxi cloudA" src="${spriteURL('i-cloud', ICONS.cloud)}" alt=""><div class="ground"></div>
      <img class="pxi cannon" id="cannon" src="${spriteURL('i-cannon', ICONS.cannon)}" alt=""><div class="bullet" id="bullet" hidden></div></div>
    ${confirmRow(zh ? '<span class="zh">\u53d1\u5c04\uff01</span>' : 'Shoot!')}
-   ${zh ? zhAnsBox(w, '先点一个气球（或按 1–4），再按「发射」。按空格键再听一遍。') : '<div class="fb" id="fb" aria-live="polite"><span class="muted">Tap a balloon (or press 1–4), then press Shoot. Space plays the word again.</span></div>' + meaningCard(w)}`;
+   ${zh ? zhAnsBox(w, '先点一个气球（或按 1–4），再按「发射」。按空格键再听一遍。') : '<div class="fb" id="fb" aria-live="polite"></div>' + meaningCard(w)}`;
   if (zh) zhWireHear(w); else wireHear(w);
   wireConfirm();
   $('#arena').classList.toggle('zharena', zh);

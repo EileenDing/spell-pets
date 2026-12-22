@@ -20,8 +20,15 @@ s = re.sub(r'data:([a-z]+/[a-z0-9+.-]+);base64,([A-Za-z0-9+/=]+)', put, s)
 head = ('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<meta name="apple-mobile-web-app-title" content="Spell Pets">\n'
         '<style>html{-webkit-text-size-adjust:100%}button,.key,.btn,a,[role=button],canvas{touch-action:manipulation}'
-        'body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);-webkit-tap-highlight-color:transparent}'
-        '@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}</style>\n')
+        'body{-webkit-tap-highlight-color:transparent}'
+        '@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}'
+        # the play screen on one page (Dec 21): tighter gaps; turned sideways, what the word means sits beside the game
+        'body{box-sizing:border-box;margin:0}@media (min-width:700px){#stage{gap:10px}#stage .fb:empty{min-height:0}#scr-play{gap:10px}}'
+        '@media (min-width:1000px) and (orientation:landscape){.wrap:has(>#scr-play:not([hidden])),#scr-play{max-width:1120px}'
+        '#stage{grid-template-columns:minmax(0,1fr) 330px;column-gap:18px;align-items:start}'
+        '#stage>*{grid-column:1}#stage>.meaning{grid-column:2;grid-row:1/span 12;align-self:start}'
+        '#stage .arena{height:300px}}'
+        '</style>\n')
 i = s.index('<meta charset="utf-8">') + len('<meta charset="utf-8">')
 s = s[:i] + '\n' + head + s[i:]
 open(dst, 'w', encoding='utf8').write(s)

@@ -925,10 +925,10 @@ function qShoot() {
   const it = cur(), zh = P.mode === 'zh', w = zh ? ZH_BY[it.id] : BY_ID[it.id];
   const choices = shuffle([w.w, ...w.d]);
   $('#stage').innerHTML = `${zh ? zhHearBtns() + `<p class="zhhint zh">\u542c\u5230\u7684\u662f\u54ea\u4e2a\u5b57\uff1f <span class="zhword">${[...w.words[0]].map(ch => ch === w.id ? '<i class="zhblank"></i>' : esc(ch)).join('')}</span></p>` : hearBtns(w.w) + cueLine(w)}
-   <div class="arena" id="arena"><div class="sun"></div><img class="pxi cloudA" src="${spriteURL('i-cloud', ICONS.cloud)}" alt=""><div class="ground"></div>
+   <div class="arena" id="arena"><img class="pxi cloudA" src="${spriteURL('i-cloud', ICONS.cloud)}" alt=""><div class="ground"></div>
      <img class="pxi cannon" id="cannon" src="${spriteURL('i-cannon', ICONS.cannon)}" alt=""><div class="bullet" id="bullet" hidden></div></div>
    ${confirmRow(zh ? '<span class="zh">\u53d1\u5c04\uff01</span>' : 'Shoot!')}
-   ${zh ? zhAnsBox(w, '先点一个气球（或按 1–4），再按「发射」。按空格键再听一遍。') : '<div class="fb" id="fb" aria-live="polite"><span class="muted">Tap a balloon (or press 1–4), then press Shoot. Space plays the word again.</span></div>' + meaningCard(w)}`;
+   ${zh ? zhAnsBox(w, '先点一个气球（或按 1–4），再按「发射」。按空格键再听一遍。') : '<div class="fb" id="fb" aria-live="polite"></div>' + meaningCard(w)}`;
   if (zh) zhWireHear(w); else wireHear(w);
   wireConfirm();
   $('#arena').classList.toggle('zharena', zh);
