@@ -45,21 +45,21 @@ def background():
     return Image.fromarray(a)
 
 # key, name, group, place, size (height; rugs: width), x, y (bottom; rugs: centre; ceiling: 0), on
-PIECES = [
-  ('snowywindow', 'Snowy Window', 'rugs', 'wall', 182, 178, 296, None),
-  ('bellpendant', 'Bell Pendant', 'lights', 'ceil', 128, 338, 0, None),
-  ('pinewreath', 'Pine Wreath', 'lights', 'wall', 80, 528, 206, None),
-  ('xfireplace', 'Cosy Fireplace', 'cosy', 'floor', 168, 470, 410, None),
-  ('mantellights', 'Mantel Candles & Lantern', 'lights', 'floor', 66, 404, 245, 'xfireplace'),
-  ('mantelgarland', 'Mantel Garland', 'cosy', 'floor', 50, 470, 268, 'xfireplace'),
-  ('knitstockings', 'Knit Stockings', 'cosy', 'floor', 70, 470, 334, 'xfireplace'),
-  ('xmastree', 'Christmas Tree', 'plants', 'floor', 205, 682, 446, None),
-  ('braidedrug2', 'Red Braided Rug', 'rugs', 'rug', 250, 480, 462, None),
-  ('sleighbed', 'Sleigh Bed', 'beds', 'floor', 116, 112, 494, None),
-  ('pinearmchair', 'Pine Armchair', 'beds', 'floor', 108, 262, 436, None),
-  ('stumptable2', 'Tree Stump Table', 'tables', 'floor', 56, 342, 446, None),
-  ('hotcocoa', 'Hot Cocoa', 'cosy', 'floor', 40, 342, 396, 'stumptable2'),
-  ('wrappedgifts', 'Wrapped Gifts', 'cosy', 'floor', 60, 688, 500, None),
+PIECES = [     # sizes raised Dec 21, 2026 to match the other room sets (they were about 2/3 as big)
+  ('snowywindow', 'Snowy Window', 'rugs', 'wall', 230, 175, 312, None),
+  ('bellpendant', 'Bell Pendant', 'lights', 'ceil', 150, 655, 0, None),
+  ('pinewreath', 'Pine Wreath', 'lights', 'wall', 100, 480, 140, None),
+  ('xfireplace', 'Cosy Fireplace', 'cosy', 'floor', 240, 480, 410, None),
+  ('mantellights', 'Mantel Candles & Lantern', 'lights', 'floor', 94, 386, 174, 'xfireplace'),
+  ('mantelgarland', 'Mantel Garland', 'cosy', 'floor', 72, 480, 207, 'xfireplace'),
+  ('knitstockings', 'Knit Stockings', 'cosy', 'floor', 100, 480, 301, 'xfireplace'),
+  ('xmastree', 'Christmas Tree', 'plants', 'floor', 250, 690, 450, None),
+  ('braidedrug2', 'Red Braided Rug', 'rugs', 'rug', 340, 470, 460, None),
+  ('sleighbed', 'Sleigh Bed', 'beds', 'floor', 175, 140, 496, None),
+  ('pinearmchair', 'Pine Armchair', 'beds', 'floor', 145, 305, 440, None),
+  ('stumptable2', 'Tree Stump Table', 'tables', 'floor', 76, 410, 470, None),
+  ('hotcocoa', 'Hot Cocoa', 'cosy', 'floor', 54, 410, 403, 'stumptable2'),
+  ('wrappedgifts', 'Wrapped Gifts', 'cosy', 'floor', 82, 600, 505, None),
 ]
 RUG_SQ = 0.6
 def rect(p):

@@ -46,26 +46,26 @@ def background():
     return Image.fromarray(a)
 
 # key, name, group, place, size (height; rugs: width), x, y (bottom; rugs: centre; ceiling: 0), on
-PIECES = [
-  ('moonwindow', 'Moon Window', 'rugs', 'wall', 196, 400, 306, None),
-  ('plumpapercut', 'Plum Papercut', 'lights', 'floor', 64, 400, 232, 'moonwindow'),
-  ('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 150, 238, 0, None),     # a pair: one each side of the moon window
-  ('fuplaque', 'Fu Plaque', 'lights', 'wall', 84, 652, 212, None),
-  ('cnyconsole', 'Carved Console', 'tables', 'floor', 96, 132, 408, None),
-  ('plumvase', 'Plum Vase', 'plants', 'floor', 74, 96, 318, 'cnyconsole'),
-  ('snackbox', 'Snack Box', 'cosy', 'floor', 50, 150, 318, 'cnyconsole'),
-  ('redenvelopes', 'Red Envelopes', 'cosy', 'floor', 26, 186, 318, 'cnyconsole'),
-  ('kumquat', 'Kumquat Tree', 'plants', 'floor', 118, 252, 420, None),
-  ('displaystand', 'Display Stand', 'tables', 'floor', 38, 336, 424, None),
-  ('lionhead', 'Lion Head', 'cosy', 'floor', 56, 336, 390, 'displaystand'),
-  ('cloudrug', 'Cloud Rug', 'rugs', 'rug', 300, 404, 458, None),
-  ('daybed', 'Cloud Daybed', 'beds', 'floor', 80, 112, 496, None),
-  ('elmchair', 'Elm Armchair', 'beds', 'floor', 118, 612, 440, None),
-  ('drumtable', 'Drum Table', 'tables', 'floor', 60, 708, 448, None),
-  ('porcelaintea', 'Porcelain Tea Set', 'cosy', 'floor', 30, 708, 392, 'drumtable'),
+PIECES = [     # sizes raised Dec 21, 2026 to match the other room sets (they were about 2/3 as big)
+  ('moonwindow', 'Moon Window', 'rugs', 'wall', 240, 400, 318, None),
+  ('plumpapercut', 'Plum Papercut', 'lights', 'floor', 78, 400, 228, 'moonwindow'),
+  ('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 175, 228, 0, None),     # a pair: one each side of the moon window
+  ('fuplaque', 'Fu Plaque', 'lights', 'wall', 100, 690, 215, None),
+  ('cnyconsole', 'Carved Console', 'tables', 'floor', 135, 130, 410, None),
+  ('plumvase', 'Plum Vase', 'plants', 'floor', 104, 79, 283, 'cnyconsole'),
+  ('snackbox', 'Snack Box', 'cosy', 'floor', 70, 155, 283, 'cnyconsole'),
+  ('redenvelopes', 'Red Envelopes', 'cosy', 'floor', 37, 206, 283, 'cnyconsole'),
+  ('kumquat', 'Kumquat Tree', 'plants', 'floor', 150, 300, 436, None),
+  ('displaystand', 'Display Stand', 'tables', 'floor', 52, 420, 432, None),
+  ('lionhead', 'Lion Head', 'cosy', 'floor', 77, 420, 385, 'displaystand'),
+  ('cloudrug', 'Cloud Rug', 'rugs', 'rug', 360, 420, 462, None),
+  ('daybed', 'Cloud Daybed', 'beds', 'floor', 120, 140, 498, None),
+  ('elmchair', 'Elm Armchair', 'beds', 'floor', 150, 598, 450, None),
+  ('drumtable', 'Drum Table', 'tables', 'floor', 82, 708, 470, None),
+  ('porcelaintea', 'Porcelain Tea Set', 'cosy', 'floor', 41, 708, 393, 'drumtable'),
 ]
 # the second of the pair (same piece, no entry of its own in the shop)
-EXTRA = [('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 150, 532, 0, None)]
+EXTRA = [('silklantern', 'Silk Lanterns (pair)', 'lights', 'ceil', 175, 572, 0, None)]
 RUG_SQ = 0.6
 def rect(p):
     k, _, _, place, size, x, y, _ = p; im = Image.open(f'cut/it-{k}.png')
