@@ -313,7 +313,7 @@ async function giveDropsTo(pid, drops, key) {
   try {
     let st = localSave(pid);
     if (cloudDb) { const d = await profDoc(pid).get().catch(() => null);
-      if (d && d.exists && d.data().json && (d.data().savedAt || 0) > ((st && st.savedAt) || 0)) st = migrate(JSON.parse(d.data().json)); }
+      if (d && d.exists && d.data().json && (d.data().savedAt || 0) > ((st && st.savedAt) || 0)) st = migrate(JSON.parse(d.data().json), pid); }
     if (!st) return;
     st.bossGot = st.bossGot || {}; if (st.bossGot[key]) return;
     const me = S; S = st;                                         // giveDrops works on S: point it at the partner for a moment

@@ -11653,7 +11653,7 @@ function itemURL(kind, key) {
 // ================= state & saving =================
 const LS_KEY = 'spellpets-save-v1';
 function freshState() { return { v: 1, savedAt: 0, coins: 0, earned: 0, streak: 0, best: 0, lastDay: null, days: [], seen: {}, mistakes: {}, pets: [], active: 0, owned: {}, food: {}, shelter: 'box', decor: {}, rewards: [], petMode: 'eggs', partner: {}, petDays: {}, sessions: 0, rate: 0.85, sound: true }; }
-function migrate(o) {
+function migrate(o, id) {
   const f = Object.assign(freshState(), o || {});
   const fix = obj => { const r = {}; for (const [k, v] of Object.entries(obj || {})) r[k.includes(':') ? k.split(':').pop() : k] = v; return r; };
   f.seen = fix(f.seen); f.mistakes = fix(f.mistakes);
@@ -11679,6 +11679,9 @@ function migrate(o) {
     f.eggV2 = 1; f.egg60 = 1;
   }
   (f.pets || []).forEach(p => { p.items = p.items || {}; p.decor = p.decor || {}; p.shelter = p.shelter || 'box'; });
+  // Dec 21, 2026: the page kept closing and neither boy could finish his lessons: 10 words each (20 for the team) toward
+  // this week's weekend boss, once
+  if (!f.wkGift1221 && (id === 'pmw8dtqk39nce' || id === 'pmw8f0i23u8q2')) { f.wk = f.wk || {}; f.wk['2026-12-21'] = (f.wk['2026-12-21'] || 0) + 10; f.wkGift1221 = 1; }
   if (!f.heal1221) { (f.pets || []).forEach(p => { p.full = 100; p.fedDay = today(); }); f.heal1221 = 1; }   // Dec 21, 2026: every pet of every player back to full health, once (on the next load)
   if (!f.perPetHomes && f.pets && f.pets.length) {
     const p = f.pets[f.active] || f.pets[0];
@@ -11709,7 +11712,7 @@ function lsSet(k, v) { LSMEM[k] = v; try { localStorage.setItem(k, v); } catch (
 function lsDel(k) { delete LSMEM[k]; try { localStorage.removeItem(k); } catch (e) {} }
 let PROFILES = (() => { try { return JSON.parse(lsGet(LS_PROF)) || []; } catch (e) { return []; } })();
 const storeProfiles = () => lsSet(LS_PROF, JSON.stringify(PROFILES));
-function localSave(id) { try { const t = lsGet(lsKey(id)); return t ? migrate(JSON.parse(t)) : null; } catch (e) { return null; } }
+function localSave(id) { try { const t = lsGet(lsKey(id)); return t ? migrate(JSON.parse(t), id) : null; } catch (e) { return null; } }
 let LEGACY = (() => { try { const t = lsGet(LS_KEY); const o = t ? migrate(JSON.parse(t)) : null; return o && (o.pets.length || o.sessions) ? o : null; } catch (e) { return null; } })();
 let PROFILE = PROFILES.find(p => p.id === lsGet(LS_ACTIVE) && !p.test) || null;
 let S = (PROFILE && localSave(PROFILE.id)) || freshState();
@@ -11757,7 +11760,7 @@ function takeRemote(id, d) {
   const local = localSave(id), localAt = local ? local.savedAt || 0 : 0;
   if ((d.savedAt || 0) > localAt && d.json) {
     lsSet(lsKey(id), d.json); prof.savedAt = d.savedAt;
-    if (PROFILE && PROFILE.id === id && !P) { S = migrate(JSON.parse(d.json)); PROFILE.name = d.name; PROFILE.test = !!d.test; testGrant(); if (currentScreen !== 'who') route(currentScreen); }
+    if (PROFILE && PROFILE.id === id && !P) { S = migrate(JSON.parse(d.json), id); PROFILE.name = d.name; PROFILE.test = !!d.test; testGrant(); if (currentScreen !== 'who') route(currentScreen); }
     else if (PROFILE && !P && currentScreen === 'home' && typeof renderTeamGoal === 'function') { renderTeamGoal(); renderBossPanel(); }   // a brother's words move the team goal
   }
 }
@@ -13698,7 +13701,7 @@ async function giveDropsTo(pid, drops, key) {
   try {
     let st = localSave(pid);
     if (cloudDb) { const d = await profDoc(pid).get().catch(() => null);
-      if (d && d.exists && d.data().json && (d.data().savedAt || 0) > ((st && st.savedAt) || 0)) st = migrate(JSON.parse(d.data().json)); }
+      if (d && d.exists && d.data().json && (d.data().savedAt || 0) > ((st && st.savedAt) || 0)) st = migrate(JSON.parse(d.data().json), pid); }
     if (!st) return;
     st.bossGot = st.bossGot || {}; if (st.bossGot[key]) return;
     const me = S; S = st;                                         // giveDrops works on S: point it at the partner for a moment
