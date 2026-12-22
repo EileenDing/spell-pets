@@ -1226,6 +1226,7 @@ function renderRoom() {
   if (roomIdx >= S.pets.length) roomIdx = S.active;
   const pet = S.pets[roomIdx];
   $('#roomTitle').textContent = pet ? `${pet.name}'s house` : 'House';
+  $('#roomSwitch').innerHTML = S.pets.length > 1 ? S.pets.map((p, i) => chip(p.name + (i === S.active ? ' \u2605' : ''), i === roomIdx, `data-roompet="${i}"`, `<img src="${petURL(p)}" alt="">`)).join('') : '';   // switch pets right here (Dec 21, 2026)
   $('#roomPets').innerHTML = !pet ? '' : roomIdx === S.active ? `<p class="muted small">${esc(pet.name)} is your study buddy. Buddies cheer you on during sessions.</p>`
     : `<button class="btn small" data-buddy="${roomIdx}">Make ${esc(pet.name)} my study buddy</button>`;
   $('#roomTabs').innerHTML = [['outfit', 'Outfit'], ['food', 'Feed'], ['home', 'Home']].map(([k, n]) => `<button class="tab ${k === roomTab ? 'sel' : ''}" data-t="${k}" aria-pressed="${k === roomTab}">${n}</button>`).join('');
@@ -1281,6 +1282,7 @@ function renderRoom() {
 function roomClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const pet = S.pets[roomIdx];
+  if (b.dataset.roompet !== undefined) { SFX.tap(); return openRoom(+b.dataset.roompet); }
   if (b.dataset.go) { if (b.dataset.go === 'shop') { shopPet = roomIdx; shopTab = roomTab === 'food' ? 'food' : roomTab === 'outfit' ? 'clothes' : 'decor'; } return route(b.dataset.go); }
   if (b.dataset.t) { roomTab = b.dataset.t; return renderRoom(); }
   if (b.dataset.deco) return openDeco(roomIdx);

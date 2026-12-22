@@ -649,6 +649,8 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .puzcard.made { background: #e7f6df; }
 .puzboard { display: grid; grid-template-columns: repeat(3, 56px); gap: 0; border: 3px solid var(--ink); }
 .hagq { display: grid; gap: 8px; box-sizing: border-box; max-width: 100%; margin: 0; } .hagq .opts { min-width: 0; } .hagmsg { font-size: 18px; } .hagrow { align-items: center; }
+/* switch pets inside My Home (Dec 21, 2026) */
+.roomswitch { justify-content: center; } .roomswitch .chip-opt img { width: 34px; height: 34px; image-rendering: pixelated; margin-right: 4px; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -723,6 +725,7 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 
   <section id="scr-room" class="wrap" hidden>
     <div class="screenhead"><button class="btn small" id="roomBack">Pet Town</button><h1 id="roomTitle">House</h1><span></span></div>
+    <div class="chips roomswitch" id="roomSwitch" aria-label="Switch pet"></div>
     <div class="roomgrid">
       <div class="panel"><canvas id="sceneRoom" class="scene room" width="1536" height="1024" aria-label="Your pet's room"></canvas>
         <div class="petname" id="roomName"></div>
