@@ -11665,6 +11665,7 @@ function migrate(o) {
     f.eggV2 = 1; f.egg60 = 1;
   }
   (f.pets || []).forEach(p => { p.items = p.items || {}; p.decor = p.decor || {}; p.shelter = p.shelter || 'box'; });
+  if (!f.heal1221) { (f.pets || []).forEach(p => { p.full = 100; p.fedDay = today(); }); f.heal1221 = 1; }   // Dec 21, 2026: every pet of every player back to full health, once (on the next load)
   if (!f.perPetHomes && f.pets && f.pets.length) {
     const p = f.pets[f.active] || f.pets[0];
     Object.keys(f.owned || {}).forEach(k => { if (/^(home|deco)-/.test(k)) { p.items[k] = 1; delete f.owned[k]; } });
