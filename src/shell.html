@@ -625,6 +625,12 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .stationgo.soon { opacity: .5; }
 .townbox.riding #townPlots { pointer-events: none; }
 .townbox.riding { cursor: pointer; }
+/* the traveling merchant (Dec 21, 2026) */
+.merchtop { display: flex; gap: 14px; align-items: center; } .merchpic { width: 180px; flex: none; }
+.merchgrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin: 12px 0; }
+.newtag.sale { background: #e8532f; }
+.prevbox.mystery .qmark { position: static; }
+@media (max-width: 560px) { .merchtop { flex-direction: column; text-align: center; } }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -720,7 +726,7 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
   </section>
 
   <section id="scr-town" class="wrap" hidden>
-    <div class="screenhead"><button class="btn small" data-back>Back</button><h1 id="townTitle">Pet Town</h1><span></span></div>
+    <div class="screenhead"><button class="btn small" data-back>Back</button><h1 id="townTitle">Pet Town</h1><button class="btn small" id="townLang" aria-label="Switch the map's language">中文</button></div>
     <div class="chips townwho" id="townWho"></div>
     <div class="panel townpanel"><div class="townscroll"><div class="townbox"><canvas id="townMap" class="townmap" width="1536" height="1024" aria-label="Map of Pet Town"></canvas><div id="townPlots"></div></div></div>
       <p class="muted" id="townNote"></p></div>

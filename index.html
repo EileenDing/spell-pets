@@ -695,6 +695,12 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .stationgo.soon { opacity: .5; }
 .townbox.riding #townPlots { pointer-events: none; }
 .townbox.riding { cursor: pointer; }
+/* the traveling merchant (Dec 21, 2026) */
+.merchtop { display: flex; gap: 14px; align-items: center; } .merchpic { width: 180px; flex: none; }
+.merchgrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin: 12px 0; }
+.newtag.sale { background: #e8532f; }
+.prevbox.mystery .qmark { position: static; }
+@media (max-width: 560px) { .merchtop { flex-direction: column; text-align: center; } }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -790,7 +796,7 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
   </section>
 
   <section id="scr-town" class="wrap" hidden>
-    <div class="screenhead"><button class="btn small" data-back>Back</button><h1 id="townTitle">Pet Town</h1><span></span></div>
+    <div class="screenhead"><button class="btn small" data-back>Back</button><h1 id="townTitle">Pet Town</h1><button class="btn small" id="townLang" aria-label="Switch the map's language">中文</button></div>
     <div class="chips townwho" id="townWho"></div>
     <div class="panel townpanel"><div class="townscroll"><div class="townbox"><canvas id="townMap" class="townmap" width="1536" height="1024" aria-label="Map of Pet Town"></canvas><div id="townPlots"></div></div></div>
       <p class="muted" id="townNote"></p></div>
@@ -9915,7 +9921,7 @@ const TOWN_SPOTS = [
   { id: 'station', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
   { id: 'park', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Starloop Park' },
   { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
-  { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
+  { id: 'rest', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Area' },        // the traveling merchant's cart, on its day (merchant.js)
   { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing' },
   { id: 'soon', x0: 870, y0: 700, x1: 1110, y1: 900, label: 'Library' },
   { id: 'soon', x0: 1345, y0: 805, x1: 1495, y1: 885, label: 'Town Tour' },
@@ -9968,10 +9974,11 @@ function drawTown(c, t) {
   if (!reduceMotion) updateWalkers(dt);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  const pic = townPic(townSeason());
+  const pic = townPic(townSeason() + townLangSfx());
   if (pic) c.drawImage(pic, 0, 0, TOWN_W, TOWN_H); else { c.fillStyle = '#9fd36a'; c.fillRect(0, 0, TOWN_W, TOWN_H); }
   const ex = townExtra(townSeason());
   drawTownHouse(c, ex);
+  if (typeof drawMerchant === 'function') drawMerchant(c, t);
   drawRide(c, t, ex);
   const PETS_T = townPets(), PH = 78;
   const order = PETS_T.map((pet, i) => ({ pet, i, w: WALKERS[i] || { x: TN.home[0], y: TN.home[1], dir: -1, wp: [] } })).sort((a, b) => a.w.y - b.w.y);
@@ -9989,7 +9996,9 @@ function drawTown(c, t) {
 const TOWN_EXTRA = { trainpatch: [0, 0, 155, 65, 785, 250], engine: [0, 67, 81, 51, 792, 259], car: [0, 120, 63, 50, 871, 261],
   homepatch: [0, 172, 235, 214, 215, 392], homefg: [0, 388, 260, 140, 160, 490] };
 const TOWN_EX_IMG = {};
+const townLangSfx = () => S.mapLang === 'zh' ? '' : '-en';             // the map with English signs, or Chinese (Dec 21: English first)
 function townExtra(k) {
+  k += townLangSfx();
   if (!TOWN_EX_IMG[k]) { const im = new Image(); im.decoding = 'async'; im.src = 'town/extra-' + k + '.webp'; TOWN_EX_IMG[k] = im; }
   const im = TOWN_EX_IMG[k]; return im.complete && im.naturalWidth ? im : null;
 }
@@ -11172,20 +11181,21 @@ function renderShop() {
   }
   $('#shopGrid').innerHTML = h;
 }
-function buy(id) {
-  const it = SHOP.find(i => i.id === id); if (!it) return;
-  if (it.cat === 'food' && !FOODS[it.key].potion && isSick(S.pets[S.active])) { toast(`${S.pets[S.active].name} is sick. Only potions can be bought until ${S.pets[S.active].name} is cured.`); return; }
-  if (S.coins < it.price) { toast(`You need $${money(it.price - S.coins)} more. Play a session to earn coins!`); return; }
-  S.coins = Math.round((S.coins - it.price) * 10) / 10;
+function buy(id, price) {                                    // price: a sale price (the traveling merchant); returns true when bought
+  const it = SHOP.find(i => i.id === id); if (!it) return false; const cost = price ?? it.price;
+  if (it.cat === 'food' && !FOODS[it.key].potion && isSick(S.pets[S.active])) { toast(`${S.pets[S.active].name} is sick. Only potions can be bought until ${S.pets[S.active].name} is cured.`); return false; }
+  if (S.coins < cost) { toast(`You need $${money(cost - S.coins)} more. Play a session to earn coins!`); return false; }
+  S.coins = Math.round((S.coins - cost) * 10) / 10;
   if (it.cat === 'food') S.food[it.key] = (S.food[it.key] || 0) + 1;
   else {
     S.owned[it.id] = 1; let pet = WEARS.includes(it.cat) ? (S.pets[shopPet] || S.pets[S.active]) : S.pets[S.active];
     if (it.petKind && (!pet || pet.kind !== it.petKind)) pet = S.pets.find(p => p.kind === it.petKind);
     if (it.cat === 'skins' && pet) pet.skin = it.key; if (it.cat === 'clothes' && pet) { pet[it.slot] = it.key; pet.costume = null; if (it.slot !== 'look') pet.look = null; } if (it.cat === 'costumes' && pet) { pet.costume = it.key; pet.look = null; }
   }
-  save(); SFX.coin(); renderHud(); renderShop();
+  save(); SFX.coin(); renderHud(); if (currentScreen === 'shop') renderShop();
   const wp = WEARS.includes(it.cat) && (S.pets[shopPet] || S.pets[S.active]);
   toast(it.cat === 'food' ? `Bought ${it.name}. ${FOODS[it.key].potion ? 'Give it to a sick pet' : 'Feed it'} in a pet's room.` : wp ? `Bought ${it.name}! ${wp.name} is wearing it now.` : `Bought ${it.name}!`);
+  return true;
 }
 function shopBuy(code) {
   const [kind, k] = code.split(':'), me = S.pets[S.active];
@@ -12021,6 +12031,7 @@ function closeModal(force) { if (modalLocked && !force) return; $('#modal').hidd
 // ================= HOME =================
 let toldVisit = 0;
 function renderHome() {
+  if (typeof merchNotice === 'function') merchNotice();
   if (typeof refreshFriendsBadge === 'function') { refreshFriendsBadge(); const nv = newVisitors(); if (nv.length && toldVisit !== nv[0].at) { toldVisit = nv[0].at; setTimeout(() => toast(`${nv[0].who}'s ${nv[0].pet} came to visit ${nv[0].host}! See who in Friends.`), 700); } }
   const pet = S.pets[S.active];
   $('#homePetName').textContent = pet ? pet.name : 'No pet yet';
@@ -12654,15 +12665,17 @@ function renderTown() {
   if (TOWN_OF && !(typeof isFriend === 'function' && isFriend(TOWN_OF) && friendSave(TOWN_OF))) showTownOf(null);   // no longer friends, or not on this device
   const mates = typeof friendPeople === 'function' ? friendPeople().filter(p => isFriend(p.id)) : [], owner = TOWN_OF && (PROFILES.find(p => p.id === TOWN_OF) || {}).name;
   $('#townTitle').textContent = TOWN_OF ? `${owner}'s Pet Town` : 'Pet Town';
+  $('#townLang').textContent = S.mapLang === 'zh' ? 'English' : '\u4e2d\u6587';
   $('#townWho').innerHTML = mates.length ? chip('My town', !TOWN_OF, 'data-townof=""') + mates.map(p => chip(`${p.name}'s town`, TOWN_OF === p.id, `data-townof="${esc(p.id)}"`, icon('heart', 'tiny'))).join('') : '';
   const fst = TOWN_OF && friendSave(TOWN_OF), mine = S.pets[S.active];
-  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'fish' || b.id === 'aqua' || b.id === 'park') && b.not !== townSeason()).map((b, i) => {
+  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'rest' || b.id === 'fish' || b.id === 'aqua' || b.id === 'park') && b.not !== townSeason()).map((b, i) => {
     const st = `left:${pct(b.x0, TOWN_W)};top:${pct(b.y0, TOWN_H)};width:${pct(b.x1 - b.x0, TOWN_W)};height:${pct(b.y1 - b.y0, TOWN_H)}`;
     const label = b.id === 'home' ? (TOWN_OF ? `${owner}'s house` : b.label) : b.label;
     return `<button class="plot quiet ${b.id === 'shop' ? 'shopspot' : ''}" data-tspot="${TOWN_SPOTS.indexOf(b)}" style="${st}" aria-label="${esc(b.id === 'soon' ? label + ' (coming soon)' : label)}"><span class="plotname">${esc(label)}</span></button>`;
   }).join('');
   $('#townNote').innerHTML = TOWN_OF ? `Tap ${esc(owner)}'s house and your ${esc((mine || {}).name || 'pet')} will go and visit!`
     : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. Ride the train from the station to anywhere, your friends\' towns too!';
+  if (typeof merchHere === 'function' && merchHere()) $('#townNote').innerHTML += ' <b>The traveling merchant is at the Rest Area today only!</b>';
   $('#townNote').innerHTML += '<span class="swipehint"> Swipe the map sideways to see all of it.</span>';
 }
 function townSpotClick(b) {
@@ -12670,6 +12683,7 @@ function townSpotClick(b) {
   if (s.id === 'home') { if (TOWN_OF) { const st = friendSave(TOWN_OF); return openVisit(TOWN_OF, (st && st.active) || 0); } return openRoom(S.active); }
   if (s.id === 'shop') { shopTab = s.tab; return route('shop'); }
   if (s.id === 'station') return openStation();
+  if (s.id === 'rest') return openMerchant();
   if (s.id === 'fish' || s.id === 'aqua') return route(s.id);
   if (s.id === 'mall' || s.id === 'park') return openPlace(s.id);
   SFX.tap(); toast(`The ${s.label} is coming soon!`);
@@ -12727,6 +12741,7 @@ function boot() {
   wireDeco();
   $('#townWho').addEventListener('click', e => { const b = e.target.closest('[data-townof]'); if (!b) return; showTownOf(b.dataset.townof || null); SFX.tap(); renderTown(); });
   $('#townPlots').addEventListener('click', e => { const b = e.target.closest('[data-tspot]'); if (b) townSpotClick(b); });
+  $('#townLang').addEventListener('click', () => { S.mapLang = S.mapLang === 'zh' ? 'en' : 'zh'; save(); renderTown(); });
   $('.townbox').addEventListener('click', () => { if (RIDE) skipRide(); });   // tap the map during a ride: you're there
   $('#challenges').addEventListener('click', e => { const b = e.target.closest('[data-chal]'); if (b) { chalId = b.dataset.chal; route('chal'); } });
   $('#chalBody').addEventListener('click', e => { if (e.target.closest('[data-back-home]')) return route('home'); if (chalId === 'lab' && labClick(e)) return; const cp = e.target.closest('[data-chpart]'); if (chalId === 'en' && cp) return startChal(+cp.dataset.chpart); zhHubClick(e); });
@@ -13897,5 +13912,85 @@ function initFish() {
     if (e.key === ' ' && FISHING.word) { e.preventDefault(); say(hearText(BY_ID[FISHING.word.id])); return; }
     if (/^[a-zA-Z']$/.test(e.key)) fishKey(e.key.toLowerCase());
   });
+}
+// ================= THE TRAVELING MERCHANT (Dec 21, 2026) =================
+// Once a week, on a surprise day, the turtle's cart stands in Pet Town's Rest Area (all day, for everyone in the family:
+// the day comes from the week itself). It sells 2 pieces of furniture and 2 clothes at 30% off, plus one mystery box
+// with something you don't have yet. Each thing can be bought once that week. Its picture: town/merchant-en|zh.webp.
+//   S.merch = { w: <Monday>, got: { 'f:<key>' | 'i:<id>' | 'box': 1 }, seen: <the day its "it's here" note showed> }
+const MERCH_OFF = 0.3, MERCH_BOX = 12;
+function merchHash(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function merchRng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const merchDay = W => shiftDay(W, merchHash('merchant ' + W) % 7);            // the surprise day of week W
+const merchHere = () => merchDay(weekOf(today())) === today();
+function merchState() {
+  const W = weekOf(today()); if (!S.merch || S.merch.w !== W) S.merch = { w: W, got: {}, seen: (S.merch || {}).seen };
+  return S.merch;
+}
+const merchPrice = p => Math.max(1, Math.round(p * (1 - MERCH_OFF)));
+// this week's goods: the same order for everyone, each player gets the first ones they don't have yet
+function merchGoods() {
+  const M = merchState(), rnd = merchRng(merchHash('goods ' + M.w));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const furn = shuffle(FURN_LIST.filter(f => f[3] > 0 && !f[8]).map(f => f[0]).sort());
+  const wear = shuffle(SHOP.filter(i => (i.cat === 'clothes' || i.cat === 'costumes') && !i.legacy && !i.drop && !i.petKind && i.price > 0).map(i => i.id).sort());
+  const f = furn.filter(k => M.got['f:' + k] || !ownsF(k)).slice(0, 2), w = wear.filter(id => M.got['i:' + id] || !S.owned[id]).slice(0, 2);
+  return f.map(k => ({ code: 'f:' + k, name: FURN[k].name, img: imgSrc('it-' + k), price: merchPrice(FURN[k].price), was: FURN[k].price }))
+    .concat(w.map(id => { const it = SHOP.find(i => i.id === id); return { code: 'i:' + id, name: it.name, img: null, it, price: merchPrice(it.price), was: it.price }; }));
+}
+function openMerchant() {
+  if (!merchHere()) { SFX.tap(); toast(S.mapLang === 'zh' ? '\u6d41\u52a8\u5546\u4eba\u6bcf\u5468\u53ea\u6765\u4e00\u6b21\uff0c\u54ea\u5929\u6765\u662f\u4e2a\u60ca\u559c\uff01' : 'The traveling merchant comes once a week, on a surprise day. Come back and look!'); return; }
+  SFX.tap(); const M = merchState(), goods = merchGoods(), me = S.pets[S.active];
+  const card = g => { const got = M.got[g.code];
+    return `<div class="card ${got ? 'owned' : ''}"><span class="newtag sale">-30%</span><div class="prevbox">${g.img ? `<img class="prev furn" src="${g.img}" alt="">` : itemPreview(g.it, me)}</div><b>${esc(g.name)}</b>
+      ${got ? `<span class="ownedtag">${icon('check')} Bought</span>` : `<span class="muted small"><s>$${g.was}</s></span><button class="btn ${S.coins >= g.price ? 'go' : 'off'}" data-merch="${g.code}">${icon('coin', 'coin')} $${g.price}</button>`}</div>`; };
+  const box = M.got.box ? `<div class="card owned"><div class="prevbox mystery"><span class="qmark">?</span></div><b>Mystery box</b><span class="ownedtag">${icon('check')} Opened</span></div>`
+    : `<div class="card"><div class="prevbox mystery"><span class="qmark">?</span></div><b>Mystery box</b><span class="muted small">Something you don't have yet!</span><button class="btn ${S.coins >= MERCH_BOX ? 'go' : 'off'}" data-merch="box">${icon('coin', 'coin')} $${MERCH_BOX}</button></div>`;
+  openModal(`<div class="merchtop"><img class="merchpic" src="town/merchant-${S.mapLang === 'zh' ? 'zh' : 'en'}.webp" alt=""><div><h2 class="mtitle">The Traveling Merchant</h2>
+      <p>"Hello! I'm only here today. Everything is 30% off, and each thing can be bought once. See you next week, somewhere along the road!"</p></div></div>
+    <div class="shopgrid merchgrid">${goods.map(card).join('')}${box}</div>
+    <div class="row"><button class="btn" id="merchClose">Goodbye!</button></div>`);
+  $('#merchClose').addEventListener('click', () => closeModal(true));
+  $('#modalBody').querySelectorAll('[data-merch]').forEach(b => b.addEventListener('click', () => merchBuy(b.dataset.merch)));
+}
+function merchBuy(code) {
+  const M = merchState(); if (M.got[code] || !merchHere()) return;
+  const me = S.pets[S.active];
+  if (code === 'box') {
+    if (S.coins < MERCH_BOX) { toast(`You need $${money(MERCH_BOX - S.coins)} more.`); return; }
+    const pool = FURN_LIST.filter(f => f[3] > 0 && !f[8] && !ownsF(f[0]) && f[3] <= 80).map(f => f[0]);
+    const k = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    S.coins = Math.round((S.coins - MERCH_BOX) * 10) / 10; M.got.box = 1;
+    if (k) { S.owned['f-' + k] = boughtF(k) + 1; if (me) { me.room = me.room || defaultRoom(); placeItem(me.room, k, true); } }
+    else S.coins += MERCH_BOX;                                                 // nothing left to find: money back
+    save(); renderHud(); SFX.fanfare();
+    openModal(`<div class="center"><h2 class="mtitle">Mystery box!</h2>${k ? `<div class="prevbox tall"><img class="prev furn" src="${imgSrc('it-' + k)}" alt=""></div><p class="big">A <b>${esc(FURN[k].name)}</b>!</p><p class="muted">${me ? `It's in ${esc(me.name)}'s home now.` : ''}</p>` : '<p>You already have everything! Here is your money back.</p>'}
+      <div class="row"><button class="btn go" id="merchBack">Back to the cart</button></div></div>`);
+    $('#merchBack').addEventListener('click', openMerchant); return;
+  }
+  const g = merchGoods().find(x => x.code === code); if (!g) return;
+  if (S.coins < g.price) { toast(`You need $${money(g.price - S.coins)} more.`); return; }
+  const [kind, k] = code.split(':');
+  if (kind === 'f') { S.coins = Math.round((S.coins - g.price) * 10) / 10; S.owned['f-' + k] = boughtF(k) + 1; if (me) { me.room = me.room || defaultRoom(); placeItem(me.room, k, true); } }
+  else { if (!buy(k, g.price)) return; }
+  M.got[code] = 1; save(); renderHud(); SFX.coin();
+  if (kind === 'f') toast(`Bought ${g.name}!${me ? ` It's in ${me.name}'s home now.` : ''}`);   // clothes: buy() says who is wearing it
+  openMerchant();
+}
+// on the map: the cart stands in the Rest Area on its day
+const MERCH_IMG = {};
+function drawMerchant(c, t) {
+  if (!merchHere()) return;
+  const lang = S.mapLang === 'zh' ? 'zh' : 'en';
+  if (!MERCH_IMG[lang]) { const im = new Image(); im.src = 'town/merchant-' + lang + '.webp'; MERCH_IMG[lang] = im; }
+  const im = MERCH_IMG[lang]; if (!im.complete || !im.naturalWidth) return;
+  const w = 200, h = w * im.naturalHeight / im.naturalWidth, bob = Math.sin(t / 500) * 1.5;
+  c.drawImage(im, 1022 - w / 2, 640 - h + bob, w, h);
+}
+// the first time each day it is here: a note on the home screen
+function merchNotice() {
+  if (!merchHere() || !PROFILE) return; const M = merchState(); if (M.seen === today()) return;
+  M.seen = today(); save();
+  setTimeout(() => toast(S.mapLang === 'zh' ? '\u6d41\u52a8\u5546\u4eba\u4eca\u5929\u6765\u5230\u4e86\u5c0f\u9547\u7684\u4f11\u606f\u533a\uff01' : 'The traveling merchant is in Pet Town today! Find the cart at the Rest Area.'), 600);
 }
 </script>

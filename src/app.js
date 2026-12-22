@@ -676,6 +676,7 @@ function closeModal(force) { if (modalLocked && !force) return; $('#modal').hidd
 // ================= HOME =================
 let toldVisit = 0;
 function renderHome() {
+  if (typeof merchNotice === 'function') merchNotice();
   if (typeof refreshFriendsBadge === 'function') { refreshFriendsBadge(); const nv = newVisitors(); if (nv.length && toldVisit !== nv[0].at) { toldVisit = nv[0].at; setTimeout(() => toast(`${nv[0].who}'s ${nv[0].pet} came to visit ${nv[0].host}! See who in Friends.`), 700); } }
   const pet = S.pets[S.active];
   $('#homePetName').textContent = pet ? pet.name : 'No pet yet';
@@ -1309,15 +1310,17 @@ function renderTown() {
   if (TOWN_OF && !(typeof isFriend === 'function' && isFriend(TOWN_OF) && friendSave(TOWN_OF))) showTownOf(null);   // no longer friends, or not on this device
   const mates = typeof friendPeople === 'function' ? friendPeople().filter(p => isFriend(p.id)) : [], owner = TOWN_OF && (PROFILES.find(p => p.id === TOWN_OF) || {}).name;
   $('#townTitle').textContent = TOWN_OF ? `${owner}'s Pet Town` : 'Pet Town';
+  $('#townLang').textContent = S.mapLang === 'zh' ? 'English' : '\u4e2d\u6587';
   $('#townWho').innerHTML = mates.length ? chip('My town', !TOWN_OF, 'data-townof=""') + mates.map(p => chip(`${p.name}'s town`, TOWN_OF === p.id, `data-townof="${esc(p.id)}"`, icon('heart', 'tiny'))).join('') : '';
   const fst = TOWN_OF && friendSave(TOWN_OF), mine = S.pets[S.active];
-  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'fish' || b.id === 'aqua' || b.id === 'park') && b.not !== townSeason()).map((b, i) => {
+  $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'rest' || b.id === 'fish' || b.id === 'aqua' || b.id === 'park') && b.not !== townSeason()).map((b, i) => {
     const st = `left:${pct(b.x0, TOWN_W)};top:${pct(b.y0, TOWN_H)};width:${pct(b.x1 - b.x0, TOWN_W)};height:${pct(b.y1 - b.y0, TOWN_H)}`;
     const label = b.id === 'home' ? (TOWN_OF ? `${owner}'s house` : b.label) : b.label;
     return `<button class="plot quiet ${b.id === 'shop' ? 'shopspot' : ''}" data-tspot="${TOWN_SPOTS.indexOf(b)}" style="${st}" aria-label="${esc(b.id === 'soon' ? label + ' (coming soon)' : label)}"><span class="plotname">${esc(label)}</span></button>`;
   }).join('');
   $('#townNote').innerHTML = TOWN_OF ? `Tap ${esc(owner)}'s house and your ${esc((mine || {}).name || 'pet')} will go and visit!`
     : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. Ride the train from the station to anywhere, your friends\' towns too!';
+  if (typeof merchHere === 'function' && merchHere()) $('#townNote').innerHTML += ' <b>The traveling merchant is at the Rest Area today only!</b>';
   $('#townNote').innerHTML += '<span class="swipehint"> Swipe the map sideways to see all of it.</span>';
 }
 function townSpotClick(b) {
@@ -1325,6 +1328,7 @@ function townSpotClick(b) {
   if (s.id === 'home') { if (TOWN_OF) { const st = friendSave(TOWN_OF); return openVisit(TOWN_OF, (st && st.active) || 0); } return openRoom(S.active); }
   if (s.id === 'shop') { shopTab = s.tab; return route('shop'); }
   if (s.id === 'station') return openStation();
+  if (s.id === 'rest') return openMerchant();
   if (s.id === 'fish' || s.id === 'aqua') return route(s.id);
   if (s.id === 'mall' || s.id === 'park') return openPlace(s.id);
   SFX.tap(); toast(`The ${s.label} is coming soon!`);
@@ -1382,6 +1386,7 @@ function boot() {
   wireDeco();
   $('#townWho').addEventListener('click', e => { const b = e.target.closest('[data-townof]'); if (!b) return; showTownOf(b.dataset.townof || null); SFX.tap(); renderTown(); });
   $('#townPlots').addEventListener('click', e => { const b = e.target.closest('[data-tspot]'); if (b) townSpotClick(b); });
+  $('#townLang').addEventListener('click', () => { S.mapLang = S.mapLang === 'zh' ? 'en' : 'zh'; save(); renderTown(); });
   $('.townbox').addEventListener('click', () => { if (RIDE) skipRide(); });   // tap the map during a ride: you're there
   $('#challenges').addEventListener('click', e => { const b = e.target.closest('[data-chal]'); if (b) { chalId = b.dataset.chal; route('chal'); } });
   $('#chalBody').addEventListener('click', e => { if (e.target.closest('[data-back-home]')) return route('home'); if (chalId === 'lab' && labClick(e)) return; const cp = e.target.closest('[data-chpart]'); if (chalId === 'en' && cp) return startChal(+cp.dataset.chpart); zhHubClick(e); });

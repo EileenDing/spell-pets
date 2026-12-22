@@ -1,4 +1,5 @@
-# Pet Town extras (Dec 2026), one small picture per season -> ../../../town/extra-<season>.webp, laid out as ATLAS below:
+# Pet Town extras (Dec 2026), one small picture per season -> ../../../town/extra-<season>.webp (and extra-<season>-en.webp
+# for the English map, Dec 21), laid out as ATLAS below:
 #   trainpatch: the station with its parked train painted out (shown while the train is away on a ride)
 #   engine, car: the train itself, cut out (hand-drawn masks in trainmask.py), driven along the tracks by town.js
 #   homepatch:  my house painted out (shown when a bought house stands there instead)
@@ -18,8 +19,8 @@ def rgba(im, m, box):
 def bbox(m):
     ys, xs = np.where(m); return (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
 out = {}
-for s in S:
-    im = cv2.imread('../v23/town-%s.png' % s); H, W = im.shape[:2]
+for s, src, outn in [(s, '../v23/town-%s.png' % s, s) for s in S] + [(s, '../v29/town-%s-en.png' % s, s + '-en') for s in S]:   # Chinese signs, then English (v29)
+    im = cv2.imread(src); H, W = im.shape[:2]
     # the train
     e, c = train_masks(im.shape, s in ('winter', 'xmas'))
     tm = cv2.dilate((e | c).astype(np.uint8), np.ones((5, 5), np.uint8))
@@ -63,8 +64,7 @@ for s in S:
         atlas[y:y + p.shape[0], :p.shape[1]] = p
         meta[k] = [0, y, p.shape[1], p.shape[0], boxes[k][0], boxes[k][1]]   # sx, sy, w, h, x on the map, y on the map
         y += p.shape[0] + 2
-    Image.fromarray(atlas, 'RGBA').save('../../../town/extra-%s.webp' % s, quality=88, method=6)
-    Image.fromarray(atlas, 'RGBA').save('extra-%s.png' % s)
-    out[s] = meta
+    Image.fromarray(atlas, 'RGBA').save('../../../town/extra-%s.webp' % outn, quality=88, method=6)
+    out[outn] = meta
 print(json.dumps(out[S[0]]))
-assert all(out[s] == out[S[0]] for s in S), 'the atlas layout must be the same in every season'
+assert all(v == out[S[0]] for v in out.values()), 'the atlas layout must be the same in every season'

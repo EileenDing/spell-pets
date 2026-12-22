@@ -608,20 +608,21 @@ function renderShop() {
   }
   $('#shopGrid').innerHTML = h;
 }
-function buy(id) {
-  const it = SHOP.find(i => i.id === id); if (!it) return;
-  if (it.cat === 'food' && !FOODS[it.key].potion && isSick(S.pets[S.active])) { toast(`${S.pets[S.active].name} is sick. Only potions can be bought until ${S.pets[S.active].name} is cured.`); return; }
-  if (S.coins < it.price) { toast(`You need $${money(it.price - S.coins)} more. Play a session to earn coins!`); return; }
-  S.coins = Math.round((S.coins - it.price) * 10) / 10;
+function buy(id, price) {                                    // price: a sale price (the traveling merchant); returns true when bought
+  const it = SHOP.find(i => i.id === id); if (!it) return false; const cost = price ?? it.price;
+  if (it.cat === 'food' && !FOODS[it.key].potion && isSick(S.pets[S.active])) { toast(`${S.pets[S.active].name} is sick. Only potions can be bought until ${S.pets[S.active].name} is cured.`); return false; }
+  if (S.coins < cost) { toast(`You need $${money(cost - S.coins)} more. Play a session to earn coins!`); return false; }
+  S.coins = Math.round((S.coins - cost) * 10) / 10;
   if (it.cat === 'food') S.food[it.key] = (S.food[it.key] || 0) + 1;
   else {
     S.owned[it.id] = 1; let pet = WEARS.includes(it.cat) ? (S.pets[shopPet] || S.pets[S.active]) : S.pets[S.active];
     if (it.petKind && (!pet || pet.kind !== it.petKind)) pet = S.pets.find(p => p.kind === it.petKind);
     if (it.cat === 'skins' && pet) pet.skin = it.key; if (it.cat === 'clothes' && pet) { pet[it.slot] = it.key; pet.costume = null; if (it.slot !== 'look') pet.look = null; } if (it.cat === 'costumes' && pet) { pet.costume = it.key; pet.look = null; }
   }
-  save(); SFX.coin(); renderHud(); renderShop();
+  save(); SFX.coin(); renderHud(); if (currentScreen === 'shop') renderShop();
   const wp = WEARS.includes(it.cat) && (S.pets[shopPet] || S.pets[S.active]);
   toast(it.cat === 'food' ? `Bought ${it.name}. ${FOODS[it.key].potion ? 'Give it to a sick pet' : 'Feed it'} in a pet's room.` : wp ? `Bought ${it.name}! ${wp.name} is wearing it now.` : `Bought ${it.name}!`);
+  return true;
 }
 function shopBuy(code) {
   const [kind, k] = code.split(':'), me = S.pets[S.active];

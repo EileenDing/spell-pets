@@ -34,7 +34,7 @@ const TOWN_SPOTS = [
   { id: 'station', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
   { id: 'park', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Starloop Park' },
   { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
-  { id: 'soon', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Corner' },
+  { id: 'rest', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Area' },        // the traveling merchant's cart, on its day (merchant.js)
   { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing' },
   { id: 'soon', x0: 870, y0: 700, x1: 1110, y1: 900, label: 'Library' },
   { id: 'soon', x0: 1345, y0: 805, x1: 1495, y1: 885, label: 'Town Tour' },
@@ -87,10 +87,11 @@ function drawTown(c, t) {
   if (!reduceMotion) updateWalkers(dt);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  const pic = townPic(townSeason());
+  const pic = townPic(townSeason() + townLangSfx());
   if (pic) c.drawImage(pic, 0, 0, TOWN_W, TOWN_H); else { c.fillStyle = '#9fd36a'; c.fillRect(0, 0, TOWN_W, TOWN_H); }
   const ex = townExtra(townSeason());
   drawTownHouse(c, ex);
+  if (typeof drawMerchant === 'function') drawMerchant(c, t);
   drawRide(c, t, ex);
   const PETS_T = townPets(), PH = 78;
   const order = PETS_T.map((pet, i) => ({ pet, i, w: WALKERS[i] || { x: TN.home[0], y: TN.home[1], dir: -1, wp: [] } })).sort((a, b) => a.w.y - b.w.y);
@@ -108,7 +109,9 @@ function drawTown(c, t) {
 const TOWN_EXTRA = { trainpatch: [0, 0, 155, 65, 785, 250], engine: [0, 67, 81, 51, 792, 259], car: [0, 120, 63, 50, 871, 261],
   homepatch: [0, 172, 235, 214, 215, 392], homefg: [0, 388, 260, 140, 160, 490] };
 const TOWN_EX_IMG = {};
+const townLangSfx = () => S.mapLang === 'zh' ? '' : '-en';             // the map with English signs, or Chinese (Dec 21: English first)
 function townExtra(k) {
+  k += townLangSfx();
   if (!TOWN_EX_IMG[k]) { const im = new Image(); im.decoding = 'async'; im.src = 'town/extra-' + k + '.webp'; TOWN_EX_IMG[k] = im; }
   const im = TOWN_EX_IMG[k]; return im.complete && im.naturalWidth ? im : null;
 }
