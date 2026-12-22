@@ -13072,6 +13072,9 @@ function renderTestTools() {
     <div class="row"><label>English level <select data-tt="en">${['Not tested', ...LEVELS.map(L => L.name + ' · ' + L.sub)].map((n, i) => `<option value="${i - 1}" ${i - 1 === lvNow ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div class="row"><label><span class="zh">中文</span> <select data-tt="zh">${['Not tested', ...ZH_PARTS.map(p => p.title)].map((n, i) => `<option value="${i - 1}" ${z.place ? (i - 1 === z.place.k ? 'selected' : '') : (i === 0 ? 'selected' : '')} class="zh">${n}</option>`).join('')}</select></label></div>
     <div class="row"><button class="btn small" data-tt="streak">Streak +1 day</button><button class="btn small" data-tt="hungry">Make pets hungry</button><button class="btn small" data-tt="sick">Make pets sick</button><button class="btn small" data-tt="bondfull">Fill Bond</button><button class="btn small bad" data-tt="reset">Start the test profile over</button></div>`;
+  el.innerHTML += `<div class="row"><button class="btn small go" data-tt="bossprizes">Get all boss prizes (Christmas + New Year)</button><button class="btn small" data-tt="boss1">Fight boss level 1 now</button><button class="btn small" data-tt="boss2">Fight boss level 2 now</button></div>
+    <div class="row"><button class="btn small" data-tt="fishall">Fill the aquarium</button><button class="btn small" data-tt="fishnone">Empty the aquarium</button><button class="btn small" data-tt="fishgo">Go fishing (pick any fish)</button></div>
+    <div class="row"><button class="btn small bad" data-tt="reset1">Reset the test profile (one tap)</button></div>`;
   el.querySelectorAll('select').forEach(s => s.addEventListener('change', testToolChange));
 }
 function testAllPets() {
@@ -13097,6 +13100,15 @@ function testToolClick(e) {
   if (t === 'hungry') { S.pets.forEach(p => { p.full = 35; p.fedDay = today(); }); toast('Every pet is hungry now.'); }
   if (t === 'bondfull') { S.bond = S.bond || {}; S.pets.forEach(p => { if (!bondAllOwned(p.kind)) S.bond[p.kind] = bondGoal(p.kind); }); const k = (S.pets[S.active] || {}).kind; if (k && ltdReady(k)) LTD_QUEUE.push(k); toast('Every pet\u2019s Bond bar is full now. Choose a legendary look in the shop.'); }
   if (t === 'sick') { S.pets.forEach((p, i) => { p.full = [25, 15, 5][i % 3]; p.fedDay = today(); }); toast('Pets are sick now (25%, 15% and 5% in turn).'); }
+  if (t === 'bossprizes') {          // every Christmas and Lunar New Year prize, as if won from the boss (outfits, room things, whole rooms)
+    EVENTS.forEach(ev => giveDrops(ev.looks.map(id => 'c:' + id).concat([...boxThings(ev.set)].filter(d => !hasBoxThing(d)))));
+    S.evDone = Object.fromEntries(EVENTS.map(ev => [ev.k, weekOf(today())])); toast('Every boss prize is yours: the Christmas and New Year outfits and both rooms.');
+  }
+  if (t === 'boss1' || t === 'boss2') { save(); bossStart(t === 'boss1' ? 1 : 2, null); return; }
+  if (t === 'fishall') { const F = fishState(); FISH.forEach(f => { F.caught[f.id] = (F.caught[f.id] || 0) + 1; }); toast('All 100 fish are in the aquarium now.'); }
+  if (t === 'fishnone') { S.fish = { caught: {}, albums: {}, earned: 0, v2: 1 }; toast('The aquarium is empty again.'); }
+  if (t === 'fishgo') { save(); route('fish'); return; }
+  if (t === 'reset1') { S = freshState(); S.coins = 5000; testAllPets(); S.active = 0; toast('The test profile starts fresh, with all pets and $5,000.'); }
   if (t === 'reset') {
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to start over'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Start the test profile over'; } }, 4000); return; }
     S = freshState(); S.coins = 5000; testAllPets(); S.active = 0; toast('The test profile starts fresh, with all pets and $5,000.');
@@ -13933,11 +13945,14 @@ function renderFishing() {
   $('#fishBody').innerHTML = `<div class="panel fishwater idle"><div class="bobber" aria-hidden="true"></div><p class="fishmsg">The river is calm. Cast your line!</p></div>
     <div class="row center"><button class="btn go big" id="fishCast">Cast your line</button><button class="btn" id="fishAqua">Aquarium (${n}/${FISH.length} kinds)</button></div>
     <p class="muted small center">${mis ? `The words come from your Mistake notebook first (${mis} to fix).` : 'Your Mistake notebook is empty, so the words are the next new ones from your lessons.'}
-      Easy fish need 1 word, bigger ones 2, precious ones 3 and very rare ones 5. Two misses and the fish gets away!</p>`;
+      Easy fish need 1 word, bigger ones 2, precious ones 3 and very rare ones 5. Two misses and the fish gets away!</p>
+    ${isTester() ? `<div class="panel testtools"><label>Test: the next fish to bite <select id="fishPick"><option value="">By luck (normal)</option>${FISH_ALBUMS.map(a => `<optgroup label="${esc(a.name)}">${FISH.filter(x => x.album === a.id).map(x => `<option value="${x.id}" ${FISH_TEST === x.id ? 'selected' : ''}>${esc(x.name)} \u00b7 ${x.words} word${x.words > 1 ? 's' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label></div>` : ''}`;
+  const fp = $('#fishPick'); if (fp) fp.addEventListener('change', () => { FISH_TEST = fp.value; });
   $('#fishCast').addEventListener('click', fishCast); $('#fishAqua').addEventListener('click', () => route('aqua'));
 }
+let FISH_TEST = '';                                              // Test profile only: the fish picked to bite next
 function fishCast() {
-  const f = pickFish();
+  const f = (isTester() && FISH_BY[FISH_TEST]) || pickFish();
   FISHING = { f, need: f.words, got: 0, line: FISH_LINE, used: new Set(), word: null, typed: '', busy: true };
   SFX.tap();
   $('#fishBody').innerHTML = `<div class="panel fishwater casting"><div class="bobber" aria-hidden="true"></div><p class="fishmsg">Waiting for a bite\u2026</p></div>`;

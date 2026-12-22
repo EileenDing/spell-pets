@@ -56,11 +56,14 @@ function renderFishing() {
   $('#fishBody').innerHTML = `<div class="panel fishwater idle"><div class="bobber" aria-hidden="true"></div><p class="fishmsg">The river is calm. Cast your line!</p></div>
     <div class="row center"><button class="btn go big" id="fishCast">Cast your line</button><button class="btn" id="fishAqua">Aquarium (${n}/${FISH.length} kinds)</button></div>
     <p class="muted small center">${mis ? `The words come from your Mistake notebook first (${mis} to fix).` : 'Your Mistake notebook is empty, so the words are the next new ones from your lessons.'}
-      Easy fish need 1 word, bigger ones 2, precious ones 3 and very rare ones 5. Two misses and the fish gets away!</p>`;
+      Easy fish need 1 word, bigger ones 2, precious ones 3 and very rare ones 5. Two misses and the fish gets away!</p>
+    ${isTester() ? `<div class="panel testtools"><label>Test: the next fish to bite <select id="fishPick"><option value="">By luck (normal)</option>${FISH_ALBUMS.map(a => `<optgroup label="${esc(a.name)}">${FISH.filter(x => x.album === a.id).map(x => `<option value="${x.id}" ${FISH_TEST === x.id ? 'selected' : ''}>${esc(x.name)} \u00b7 ${x.words} word${x.words > 1 ? 's' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label></div>` : ''}`;
+  const fp = $('#fishPick'); if (fp) fp.addEventListener('change', () => { FISH_TEST = fp.value; });
   $('#fishCast').addEventListener('click', fishCast); $('#fishAqua').addEventListener('click', () => route('aqua'));
 }
+let FISH_TEST = '';                                              // Test profile only: the fish picked to bite next
 function fishCast() {
-  const f = pickFish();
+  const f = (isTester() && FISH_BY[FISH_TEST]) || pickFish();
   FISHING = { f, need: f.words, got: 0, line: FISH_LINE, used: new Set(), word: null, typed: '', busy: true };
   SFX.tap();
   $('#fishBody').innerHTML = `<div class="panel fishwater casting"><div class="bobber" aria-hidden="true"></div><p class="fishmsg">Waiting for a bite\u2026</p></div>`;
