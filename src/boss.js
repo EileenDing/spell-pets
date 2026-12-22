@@ -44,7 +44,7 @@ function playerEvent(st, W) {
 }
 const hostEvent = () => { const W = weekOf(today()); if (W < BOSS_FIRST_WEEK) return EVENTS[0]; const e = PROFILE ? playerEvent(S, W) : null; return e ? e.ev : null; };
 const bossLv = lv => { const ev = hostEvent(); return (ev && ev.boss && ev.boss[lv]) ? { ...BOSS_LV[lv], ...ev.boss[lv] } : BOSS_LV[lv]; };
-const bossSpellMode = m => !['labx', 'zh', 'zhplace', 'place'].includes(m || 'en');
+const bossSpellMode = m => !['labx', 'zh', 'zhplace', 'zhtest', 'place'].includes(m || 'en');
 const okWord = w => w && /^[a-z']+$/i.test(w.w) && !String(w.id).startsWith('labx');
 function pruneWk(o) { const keep = shiftDay(weekOf(today()), -7); Object.keys(o).forEach(w => { if (w < keep) delete o[w]; }); }
 function noteWeekMiss(id) {

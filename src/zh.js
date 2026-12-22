@@ -14,7 +14,12 @@ ZH_BOOKS.forEach(b => {
 // 10 stages of 160 characters in textbook order; inside a stage, 5 levels of 32 from easy/common to hard/rare
 const ZH_PER = 8, ZH_LV = 32, ZH_LV_SESS = ZH_LV / ZH_PER;
 const ZH_NUM = '一二三四五六七八九十';
-const ZH_EGG = [2, 7], ZH_REWARD = [4, 9];   // stage 3 finds an egg, stage 5 hatches it; stage 8 finds one, stage 10 hatches it
+const ZH_EGG = [2, 7], ZH_REWARD = [4, 9];   // until Dec 21, 2026: stage 3 found an egg, stage 5 hatched it (kept only to move old saves over)
+// Since Dec 21, 2026: after each whole stage, a stage test of 15 characters (listen, pick the character). 70% right
+// passes: the 1st pass finds an egg, the next one hatches it into a new pet, and so on. A test not passed can be taken
+// again the next day. The characters: the stage's ones missed most often, then its hardest (the last levels).
+//   z.tests = { <stage id>: { last: <day>, best: n, pass: <day> } }, z.egg 0|1, z.hatch (pets waiting), z.testMin, z.missN
+const ZH_TEST_N = 15, ZH_TEST_PASS = 0.7;
 const ZH_PAY = 0.4;                // per correct round for a new character   // finishing these stages hatches a new pet
 const ZH_PARTS = ZH_STAGES.map((str, k) => {
   const chars = [...str].map(c => ZH_BY[c]);
@@ -131,7 +136,18 @@ const zhCall = w => `${w.id}，${w.words[0]}的${w.id}`;
 function zhState() {
   const z = (S.zh = S.zh || { done: {}, mistakes: {}, rewarded: [] });
   if (!z.v2) zhMigrate(z);
+  if (!z.tests) zhTestsInit(z);
   return z;
+}
+// moving to stage tests: an old egg still waiting stays an egg; stages up to the last old egg or pet need no test;
+// a pet earned the old way but not taken yet still comes
+function zhTestsInit(z) {
+  const done = p => { for (let i = 0; i < p.sessions; i++) if (!z.done[p.id + '-' + i]) return false; return true; };
+  const played = p => { for (let i = 0; i < p.sessions; i++) if (z.done[p.id + '-' + i] === 1) return true; return false; };
+  const eggs = ZH_EGG.filter(k => done(ZH_PARTS[k]) && played(ZH_PARTS[k])), pets = ZH_REWARD.filter(k => done(ZH_PARTS[k]) && played(ZH_PARTS[k]));
+  const taken = (z.rewarded || []).length;
+  z.tests = {}; z.hatch = Math.max(0, pets.length - taken); z.egg = eggs.length > pets.length ? 1 : 0;
+  z.testMin = Math.max(-1, ...eggs, ...pets) + 1; z.missN = z.missN || {};
 }
 // old saves had 4 stages of 10-character lessons: keep what was learned and the pets already earned
 function zhMigrate(z) {
@@ -148,7 +164,9 @@ const zhPartPlayed = p => { const z = zhState(); for (let i = 0; i < p.sessions;
 const zhPartOpen = k => k === 0 || isTester() || zhPartDone(ZH_PARTS[k - 1]) || (zhState().place && zhState().place.k >= k);
 const zhDoneCount = p => { const z = zhState(); let n = 0; for (let i = 0; i < p.sessions; i++) if (z.done[p.id + '-' + i]) n++; return n; };
 const zhNextIdx = p => { const z = zhState(); for (let i = 0; i < p.sessions; i++) if (!z.done[p.id + '-' + i]) return i; return -1; };
-function zhPendingReward() { const z = zhState(); return ZH_PARTS.find(p => p.reward && zhPartDone(p) && zhPartPlayed(p) && !z.rewarded.includes(p.id)); }
+function zhPendingReward() { const z = zhState(); return z.hatch > 0 ? { id: 'hatch', title: '通关测试' } : null; }
+const zhTestable = p => { const z = zhState(); return p.k >= z.testMin && zhPartDone(p) && zhPartPlayed(p) && !(z.tests[p.id] || {}).pass; };
+const zhTestToday = p => zhTestable(p) && (zhState().tests[p.id] || {}).last !== today();
 let zhPartSel = 0;
 
 function renderZhHub() {
@@ -163,10 +181,11 @@ function renderZhHub() {
   const due = Object.keys(z.mistakes).filter(c => ZH_BY[c] && z.mistakes[c] < t), later = Object.keys(z.mistakes).filter(c => ZH_BY[c] && z.mistakes[c] >= t);
   const p = ZH_PARTS[zhPartSel], nxt = zhNextIdx(p);
   return `<div class="panel zh zhhub">
-      <p class="zhlead">一共 <b>1600</b> 个字，分成十关，每关 5 级。通过第三关会得到一个神秘蛋，再通过第五关它就会孵出来；第八关再得一个蛋，第十关孵出来。</p>
+      <p class="zhlead">一共 <b>1600</b> 个字，分成十关，每关 5 级。每学完一整关，就可以做一次<b>通关测试</b>（15 个字，答对 70% 就通过）：第一次通过得到一个神秘蛋，下一次通过它就孵出一只新宠物。没通过的话，明天可以再测。</p>
+      ${zhTestPanel()}
       <div class="zhparts">${ZH_PARTS.map((q, k) => { const open = zhPartOpen(k), done = zhPartDone(q), n = zhDoneCount(q);
         return `<button class="zhpart ${k === zhPartSel ? 'sel' : ''} ${done ? 'done' : open ? 'open' : 'locked'}" data-zhpart="${k}" ${open ? '' : 'disabled'}>
-          <b>${q.title}${q.reward ? ' <span class="egg-dot" title="通关孵出宠物">★</span>' : q.egg ? ' <span class="egg-dot" title="通关得到神秘蛋">蛋</span>' : ''}</b><span class="small">${q.book}</span>
+          <b>${q.title}${(z.tests[q.id] || {}).pass ? ' <span class="egg-dot" title="通关测试已通过">✓测</span>' : zhTestable(q) ? ' <span class="egg-dot" title="可以做通关测试">测</span>' : ''}</b><span class="small">${q.book}</span>
           <div class="bar small"><i style="width:${Math.round(n / q.sessions * 100)}%"></i></div>
           <span class="small">${done ? '已通关' : open ? n + ' / ' + q.sessions : '未解锁'}</span></button>`; }).join('')}</div>
     </div>
@@ -189,6 +208,7 @@ function zhHubClick(e) {
   if (e.target.closest('#zhVoicePick')) return;
   if (e.target.closest('#zhPlaceGo')) { startZhPlacement(); return; }
   if (e.target.closest('#zhRetest')) { startZhPlacement(); return; }
+  const tb = e.target.closest('[data-zhtest]'); if (tb) { startZhTest(+tb.dataset.zhtest); return; }
   if (e.target.closest('#zhPlaceSkip')) { const z = zhState(); z.place = { k: 0, lv: 0, at: today(), skipped: true }; save(); renderChal(); return; }
   const pb = e.target.closest('[data-zhpart]'); if (pb) { zhPartSel = +pb.dataset.zhpart; renderChal(); return; }
   const sb = e.target.closest('[data-zhsess]'); if (sb) startZhSession(zhPartSel, +sb.dataset.zhsess);
@@ -302,7 +322,7 @@ function finishZh() {
     const r = P.res[it.id], all = r.every(v => v === true), w = ZH_BY[it.id];
     // new characters: $0.4 per correct round; a character missed before is worth $2 in all when every round is right
     const nOk = r.filter(v => v === true).length, pay = it.review ? Math.round(nOk / 3 * 2 * 10) / 10 : Math.round(nOk * ZH_PAY * 10) / 10; earned += pay; if (all) right++;
-    if (all) delete z.mistakes[it.id]; else z.mistakes[it.id] = t;
+    if (all) delete z.mistakes[it.id]; else { z.mistakes[it.id] = t; z.missN = z.missN || {}; z.missN[it.id] = (z.missN[it.id] || 0) + 1; }
     return { w, r, pay, review: it.review };
   });
   const p = ZH_PARTS[P.zhPart]; z.done[p.id + '-' + P.zhIdx] = 1;
@@ -317,7 +337,7 @@ function finishZh() {
       <p class="eyebrow">${p.title} · 第 ${P.zhIdx + 1} 课完成</p><h2 class="rt zh">学会了 ${right} / ${P.items.length} 个字</h2>
       <p class="earn">${coinAmt(earned)}</p>
       ${streakLine(sres)}
-      ${partNow ? `<p class="good">${p.title}通关啦！${p.egg ? `你得到了一个神秘蛋！再通过${ZH_PARTS[p.k + 2].title}，它就会孵出来。` : ''}</p>` : ''}</div></div>
+      ${partNow ? `<p class="good">${p.title}通关啦！${zhTestable(p) ? `可以去做${p.title}的通关测试了：答对 70% ${zhState().egg ? '神秘蛋就会孵出来' : '就得到一个神秘蛋'}！` : ''}</p>` : ''}</div></div>
     <ul class="reslist">${rows.map(x => `<li><span class="rw"><span class="zhc">${esc(x.w.id)}</span> <small class="pysmall">${esc(x.w.py)}</small> <small class="muted">${esc(x.w.words[0])}</small>${x.review ? '<em>复习</em>' : ''}</span><span class="marks">${x.r.map(v => icon(v ? 'check' : 'cross')).join('')}</span><span class="pay ${x.pay ? '' : 'zero'}">${x.pay ? '+$' + money(x.pay) : '$0'}</span></li>`).join('')}</ul>
     ${rows.some(x => !x.r.every(v => v === true)) ? `<p class="muted">没有三轮全对的字会记下来，明天再练，复习时三轮全对得 $2。</p>` : ''}
     <div class="row"><button class="btn go big zh" id="zhAgain">继续下一课</button><button class="btn zh" id="zhBack">返回中文挑战</button></div></div>`;
@@ -416,4 +436,74 @@ function zhPlaceFinish(k, lv) {
   chalId = 'zh'; route('chal');
   openModal(`<h2 class="mtitle zh">测试完成！</h2><p class="msub zh">${msg}</p><button class="btn big go zh" id="zhPlaceOk">好的</button>`, true);
   $('#zhPlaceOk').addEventListener('click', () => { closeModal(true); renderChal(); });
+}
+
+// ================= 通关测试 (stage tests, Dec 21, 2026) =================
+function zhTestPanel() {
+  const z = zhState(), list = ZH_PARTS.filter(zhTestable);
+  const eggLine = z.egg ? '<p class="zh">你有一个<b>神秘蛋</b>，再通过一次通关测试它就会孵出来！</p>' : '';
+  if (!list.length) return eggLine;
+  return `<div class="zhtests">${eggLine}${list.map(p => { const T = z.tests[p.id] || {}, ok = T.last !== today();
+    return `<div class="zhtest"><b>${p.title}通关测试</b><span class="small">${T.best != null ? `上次答对 ${T.best} / ${ZH_TEST_N}。` : ''}答对 ${Math.ceil(ZH_TEST_N * ZH_TEST_PASS)} 个就通过，${z.egg ? '孵出新宠物' : '得到神秘蛋'}！</span>
+      ${ok ? `<button class="btn go zh" data-zhtest="${p.k}">开始测试</button>` : '<span class="muted small">今天测过了，明天再来！</span>'}</div>`; }).join('')}</div>`;
+}
+// the 15: the stage's characters missed most often (and those still in the notebook), then its hardest ones
+function zhTestItems(p) {
+  const z = zhState(), ok = w => w.d && w.d.length >= 3, idx = new Map(p.chars.map((w, i) => [w.id, i]));
+  const miss = w => (z.missN[w.id] || 0) + (z.mistakes[w.id] ? 1 : 0);
+  const missed = p.chars.filter(w => ok(w) && miss(w) > 0).sort((a, b) => miss(b) - miss(a) || idx.get(b.id) - idx.get(a.id));
+  const hard = p.chars.filter(w => ok(w) && !miss(w)).sort((a, b) => idx.get(b.id) - idx.get(a.id));
+  return shuffle(missed.concat(hard).slice(0, ZH_TEST_N)).map(w => ({ id: w.id }));
+}
+function startZhTest(k) {
+  const p = ZH_PARTS[k]; if (!zhTestToday(p)) return;
+  P = { mode: 'zhtest', k, list: zhTestItems(p), idx: 0, res: {}, busy: false };
+  P.list.forEach(it => { P.res[it.id] = [null]; });
+  route('play'); zhTestTop(); stopArena();
+  $('#stage').innerHTML = `<div class="panel intro zh"><p class="eyebrow">通关测试</p><h2 class="rt zh">${p.title}（${p.book}）</h2>
+    <p class="zhhow">听读音，选出正确的字。一共 ${P.list.length} 个字，答对 ${Math.ceil(P.list.length * ZH_TEST_PASS)} 个就通过！这些字是你以前错得最多的和这一关最难的。</p>
+    <button class="btn big go" id="goRound"><span class="zh">开始！</span></button></div>`;
+  $('#goRound').addEventListener('click', zhTestQ); $('#goRound').focus();
+}
+function zhTestTop() {
+  $('#roundLabel').textContent = `通关测试 · ${ZH_PARTS[P.k].title}`; $('#roundLabel').classList.add('zh');
+  $('#pips').innerHTML = P.list.map((it, i) => { const r = P.res[it.id][0]; return `<i class="${r === true ? 'ok' : r === false ? 'no' : ''} ${i === P.idx ? 'now' : ''}"></i>`; }).join('');
+  $('#quitBar').hidden = true; setQuitLabel();
+}
+function zhTestQ() {
+  P.busy = false; PICK = null; zhTestTop();
+  const it = P.list[P.idx], w = ZH_BY[it.id], opts = shuffle([w.id, ...w.d.slice(0, 3)]);
+  $('#stage').innerHTML = `${zhHearBtns()}
+    <p class="muted center zh">第 ${P.idx + 1} / ${P.list.length} 个 · 听到的是哪个字？</p>
+    <div class="zhopts zhplaceopts">${opts.map(c => `<button class="btn zhc" data-c="${c}">${c}</button>`).join('')}</div>
+    ${confirmRow('<span class="zh">确定</span>')}
+    <div class="fb" id="fb" aria-live="polite"></div>`;
+  zhWireHear(w); wireConfirm();
+  document.querySelectorAll('.zhplaceopts .zhc').forEach(b => b.addEventListener('click', () => setPick(b, () => zhTestPick(b))));
+  setTimeout(() => zhSay(w.id, 'call'), 250);
+}
+function zhTestPick(btn) {
+  if (P.busy) return; P.busy = true;
+  const it = P.list[P.idx], ok = btn.dataset.c === it.id;
+  P.res[it.id][0] = ok; ok ? SFX.good() : SFX.bad(); zhTestTop();
+  document.querySelectorAll('.zhplaceopts .zhc').forEach(b => { b.disabled = true; if (b.dataset.c === it.id) b.classList.add('right'); else if (b === btn) b.classList.add('wrong'); });
+  const me = P; setTimeout(() => { if (P !== me) return; P.idx++; P.idx >= P.list.length ? zhTestFinish() : zhTestQ(); }, ok ? 700 : 1300);
+}
+function zhTestFinish() {
+  const z = zhState(), p = ZH_PARTS[P.k], n = P.list.length, right = P.list.filter(it => P.res[it.id][0] === true).length;
+  const need = Math.ceil(n * ZH_TEST_PASS), pass = right >= need, T = z.tests[p.id] = z.tests[p.id] || {};
+  T.last = today(); T.best = Math.max(T.best || 0, right);
+  let got = '';
+  if (pass) { T.pass = today(); if (z.egg) { z.egg = 0; z.hatch = (z.hatch || 0) + 1; got = 'hatch'; } else { z.egg = 1; got = 'egg'; } }
+  P.list.forEach(it => { if (P.res[it.id][0] !== true) { z.mistakes[it.id] = today(); z.missN[it.id] = (z.missN[it.id] || 0) + 1; } });
+  save(); P = null; pass ? SFX.fanfare() : SFX.bad();
+  $('#roundLabel').textContent = '通关测试'; $('#pips').innerHTML = '';
+  $('#stage').innerHTML = `<div class="panel results zh"><h2 class="rt zh center">${pass ? `${p.title}通关测试通过！` : '这次还差一点点'}</h2>
+    <p class="center big">答对 <b>${right}</b> / ${n} 个字（需要 ${need} 个）</p>
+    ${got === 'egg' ? '<div class="center"><img class="pxi zhegg" src="' + renderEgg(3).toDataURL() + '" alt=""></div><p class="center good">你得到了一个神秘蛋！下一次通关测试通过，它就会孵出来。</p>'
+      : got === 'hatch' ? '<p class="center good">你的神秘蛋要孵出来啦！</p>'
+      : '<p class="center">没关系！把错的字再练一练，<b>明天</b>可以再测一次。</p>'}
+    <div class="row"><button class="btn go big zh" id="zhTestBack">返回中文挑战</button></div></div>`;
+  $('#zhTestBack').addEventListener('click', () => claimRewards(() => { chalId = 'zh'; route('chal'); }));
+  if (got === 'hatch') setTimeout(() => claimRewards(() => { chalId = 'zh'; route('chal'); }), 1200);
 }

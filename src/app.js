@@ -778,11 +778,11 @@ function claimRewards(then) {
   if (LTD_QUEUE.length) { const kind = LTD_QUEUE.shift(); return ltdModal(kind, () => claimRewards(then)); }
   const zp = zhPendingReward();
   if (zp) {
-    zhState().rewarded.push(zp.id); save();
+    zhState().hatch--; save();
     const leftZ = PET_ORDER.filter(x => !S.pets.some(p => p.kind === x));
     if (!leftZ.length) { claimRewards(then); return; }
     SFX.fanfare();
-    petPicker(`<span class="zh">${zp.title}\u901a\u5173\uff01</span>`, `<span class="zh">你的神秘蛋孵出来了！选一只新宠物吧！</span>`, leftZ, () => claimRewards(then), true);
+    petPicker(`<span class="zh">${zp.title}\u901a\u8fc7\uff01</span>`, `<span class="zh">你的神秘蛋孵出来了！选一只新宠物吧！</span>`, leftZ, () => claimRewards(then), true);
     return;
   }
   const pending = rewardQueue();
@@ -889,14 +889,14 @@ function wireHear(word) {
 }
 
 // ---- leaving a game screen ----
-const isZhMode = () => { const m = P ? P.mode : PLAY_FROM; return m === 'zh' || m === 'zhplace'; };
+const isZhMode = () => { const m = P ? P.mode : PLAY_FROM; return m === 'zh' || m === 'zhplace' || m === 'zhtest'; };
 function setQuitLabel() { const zh = isZhMode(); $('#quit').innerHTML = zh ? '\u2715 <span class="zh">\u9000\u51fa</span>' : '\u2715 Exit'; $('#quit').setAttribute('aria-label', zh ? '\u9000\u51fa' : 'Exit'); }
 function askExit() {
   if (!P) return exitPlay();
   const answered = P.res && Object.values(P.res).some(r => r.some(v => v !== null));
-  const finished = P.mode !== 'place' && P.mode !== 'zhplace' && P.round > lastRound();
+  const finished = P.mode !== 'place' && P.mode !== 'zhplace' && P.mode !== 'zhtest' && P.round > lastRound();
   if (!answered || finished) return exitPlay();
-  const bar = $('#quitBar'), zh = isZhMode(), test = P.mode === 'place' || P.mode === 'zhplace';
+  const bar = $('#quitBar'), zh = isZhMode(), test = P.mode === 'place' || P.mode === 'zhplace' || P.mode === 'zhtest';
   bar.querySelector('span').innerHTML = zh ? `<span class="zh">${test ? '\u73b0\u5728\u9000\u51fa\u6d4b\u8bd5\u5417\uff1f\u4ee5\u540e\u53ef\u4ee5\u91cd\u65b0\u6d4b\u3002' : '\u73b0\u5728\u9000\u51fa\u5417\uff1f\u8fd9\u4e00\u8bfe\u7684\u91d1\u5e01\u4e0d\u4f1a\u4fdd\u5b58\u3002'}</span>` : test ? 'Leave the level test? You can take it again any time.' : "Leave this session? Coins from it won't be saved.";
   $('#keepPlaying').innerHTML = zh ? '<span class="zh">\u7ee7\u7eed</span>' : 'Keep playing';
   $('#quitYes').innerHTML = zh ? '<span class="zh">\u9000\u51fa</span>' : 'Exit';
@@ -904,7 +904,7 @@ function askExit() {
 }
 function exitPlay() {
   const m = P ? P.mode : PLAY_FROM; stopArena(); P = null; $('#quitBar').hidden = true;
-  if (m === 'lab') { chalId = 'lab'; route('chal'); } else if (m === 'chal') { chalId = 'en'; route('chal'); } else if (m === 'zh' || m === 'zhplace') { chalId = 'zh'; route('chal'); } else route('home');
+  if (m === 'lab') { chalId = 'lab'; route('chal'); } else if (m === 'chal') { chalId = 'en'; route('chal'); } else if (m === 'zh' || m === 'zhplace' || m === 'zhtest') { chalId = 'zh'; route('chal'); } else route('home');
 }
 
 // ---- choose first, then confirm (so a stray tap never answers) ----
@@ -1442,7 +1442,7 @@ function boot() {
   document.addEventListener('keydown', e => {
     if (!$('#modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
     if (!P || currentScreen !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (P.mode === 'zhplace') { if (e.key === ' ') { e.preventDefault(); const it = P.list[P.idx]; if (it) zhSay(it.id, 'call'); return; } if (e.key === 'Enter') { const nb = $('#goRound') || $('#zhPlaceMore') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); } return; } if (/^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('.zhplaceopts .zhc')[+e.key - 1]; if (b && !b.disabled) b.click(); } return; }
+    if (P.mode === 'zhplace' || P.mode === 'zhtest') { if (e.key === ' ') { e.preventDefault(); const it = P.list[P.idx]; if (it) zhSay(it.id, 'call'); return; } if (e.key === 'Enter') { const nb = $('#goRound') || $('#zhPlaceMore') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); } return; } if (/^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('.zhplaceopts .zhc')[+e.key - 1]; if (b && !b.disabled) b.click(); } return; }
     if (P.mode === 'zh') { const zw = P.round <= 3 && P.order[P.round][P.idx] ? ZH_BY[cur().id] : null; if (e.key === ' ' && zw) { e.preventDefault(); zhSay(zw.id, P.round === 3 ? 'blank' : 'call'); return; } if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); return; } } zhKeydown(e); return; }
     const w = P.round <= lastRound() && P.order[P.round][P.idx] ? BY_ID[cur().id] : null;
     if (P.mode === 'labx') { if (e.key === ' ' && w) { e.preventDefault(); say(P.round === 2 ? w.s.replace('_', 'blank') : w.w); return; } if (e.key === 'Enter') { const nb = $('#nextBtn') || $('#goRound') || $('#confirmBtn:not([disabled])'); if (nb) { e.preventDefault(); nb.click(); } return; } if (/^[1-4]$/.test(e.key)) { const o = document.querySelectorAll('.opt')[+e.key - 1]; if (o && !o.disabled) o.click(); } return; }
