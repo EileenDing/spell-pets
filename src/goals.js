@@ -83,7 +83,7 @@ function collGroups() {
   const pet = S.pets[S.active] || { kind: 'cat' };
   const wearPrev = it => { try { return itemPreview(it, pet); } catch (e) { return ''; } };
   const furnOwned = k => ownsF(k);
-  const furn = FURN_LIST.filter(f => f[3] > 0 || f[8]);
+  const furn = FURN_LIST.filter(f => f[3] > 0 || f[8] || f[0].startsWith('puz'));   // puzzle things (merchant.js) too
   const sets = ROOM_SETS, walls = WALLPAPERS.filter(x => x.price > 0), floors = FLOORS.filter(x => x.price > 0);
   return [
     { k: 'pets', name: 'Pets', parts: [{ name: 'Pets', items: PET_ORDER.map(kind => { const own = S.pets.some(p => p.kind === kind);

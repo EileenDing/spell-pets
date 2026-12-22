@@ -640,6 +640,15 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .zhtest { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 3px solid var(--ink); background: #fff3c4; }
 .zhtest b { font-size: 20px; }
 .zhegg { width: 96px; }
+/* the merchant's puzzles (Dec 21, 2026) */
+.piece { display: inline-block; width: 56px; height: 56px; background-size: 300% 300%; background-repeat: no-repeat; border: 1px solid rgba(0,0,0,.25); }
+.piece.big { width: 96px; height: 96px; border: 3px solid var(--ink); }
+.piece.none { background: #e7dcc5; color: #a8987a; display: grid; place-items: center; font: 700 22px var(--font-display); }
+.puzgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+.puzcard { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 8px; border: 3px solid var(--ink); background: var(--panel); }
+.puzcard.made { background: #e7f6df; }
+.puzboard { display: grid; grid-template-columns: repeat(3, 56px); gap: 0; border: 3px solid var(--ink); }
+.hagq { display: grid; gap: 8px; box-sizing: border-box; max-width: 100%; margin: 0; } .hagq .opts { min-width: 0; } .hagmsg { font-size: 18px; } .hagrow { align-items: center; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>

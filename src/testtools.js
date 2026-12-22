@@ -10,6 +10,7 @@ function renderTestTools() {
     <div class="row"><button class="btn small" data-tt="streak">Streak +1 day</button><button class="btn small" data-tt="hungry">Make pets hungry</button><button class="btn small" data-tt="sick">Make pets sick</button><button class="btn small" data-tt="bondfull">Fill Bond</button><button class="btn small bad" data-tt="reset">Start the test profile over</button></div>`;
   el.innerHTML += `<div class="row"><button class="btn small go" data-tt="bossprizes">Get all boss prizes (Christmas + New Year)</button><button class="btn small" data-tt="boss1">Fight boss level 1 now</button><button class="btn small" data-tt="boss2">Fight boss level 2 now</button></div>
     <div class="row"><button class="btn small" data-tt="fishall">Fill the aquarium</button><button class="btn small" data-tt="fishnone">Empty the aquarium</button><button class="btn small" data-tt="fishgo">Go fishing (pick any fish)</button></div>
+    <div class="row"><button class="btn small" data-tt="merch">Traveling merchant comes today</button><button class="btn small" data-tt="puzall">Get all puzzle pieces</button><button class="btn small" data-tt="puznone">Clear puzzles</button></div>
     <div class="row"><button class="btn small bad" data-tt="reset1">Reset the test profile (one tap)</button></div>`;
   el.querySelectorAll('select').forEach(s => s.addEventListener('change', testToolChange));
 }
@@ -44,6 +45,9 @@ function testToolClick(e) {
   if (t === 'fishall') { const F = fishState(); FISH.forEach(f => { F.caught[f.id] = (F.caught[f.id] || 0) + 1; }); toast('All 100 fish are in the aquarium now.'); }
   if (t === 'fishnone') { S.fish = { caught: {}, albums: {}, earned: 0, v2: 1 }; toast('The aquarium is empty again.'); }
   if (t === 'fishgo') { save(); route('fish'); return; }
+  if (t === 'merch') { S.merchTest = today(); if (S.merch) S.merch.w = ''; toast('The traveling merchant is at the Rest Area today (Test profile only).'); }
+  if (t === 'puzall') { const U = puzState(); PUZZLES.forEach(p => { for (let i = 0; i < PUZ_N; i++) U.got[p.k + ':' + i] = 1; }); toast('Every puzzle piece is yours: make them in My puzzles (Rest Area).'); }
+  if (t === 'puznone') { S.puz = { got: {}, made: {} }; PUZZLES.forEach(p => { delete S.owned['f-' + p.item]; }); S.pets.forEach(pt => { if (pt.room) pt.room.items = (pt.room.items || []).filter(i => !String(i.k).startsWith('puz')); }); toast('Puzzles cleared.'); }
   if (t === 'reset1') { S = freshState(); S.coins = 5000; testAllPets(); S.active = 0; toast('The test profile starts fresh, with all pets and $5,000.'); }
   if (t === 'reset') {
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to start over'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Start the test profile over'; } }, 4000); return; }
