@@ -9928,17 +9928,19 @@ function townPic(k) {
 }
 // ---- the places you can tap (in picture pixels) ----
 const TOWN_SPOTS = [
-  { id: 'home', x0: 170, y0: 405, x1: 445, y1: 605, label: 'My House' },
-  { id: 'mall', x0: 165, y0: 775, x1: 757, y1: 930, label: 'Pawprint Mall' },        // the shopping street: the mall's four shops inside
-  { id: 'aqua', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium' },
-  { id: 'station', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station' },
-  { id: 'park', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Starloop Park' },
-  { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square' },
-  { id: 'rest', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Area' },        // the traveling merchant's cart, on its day (merchant.js)
-  { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing' },
-  { id: 'soon', x0: 870, y0: 700, x1: 1110, y1: 900, label: 'Library' },
-  { id: 'soon', x0: 1345, y0: 805, x1: 1495, y1: 885, label: 'Town Tour' },
+  { id: 'home', x0: 170, y0: 405, x1: 445, y1: 605, label: 'My House', zh: '我的家' },
+  { id: 'mall', x0: 165, y0: 775, x1: 757, y1: 930, label: 'Pawprint Mall', zh: '商业街' },        // the shopping street: the mall's four shops inside
+  { id: 'aqua', x0: 170, y0: 135, x1: 460, y1: 330, label: 'Aquarium', zh: '水族馆' },
+  { id: 'station', x0: 590, y0: 140, x1: 890, y1: 330, label: 'Train Station', zh: '火车站' },
+  { id: 'park', x0: 1000, y0: 135, x1: 1440, y1: 385, label: 'Starloop Park', zh: '游乐园' },
+  { id: 'soon', x0: 620, y0: 500, x1: 810, y1: 650, label: 'Town Square', zh: '中心广场' },
+  { id: 'rest', x0: 890, y0: 460, x1: 1150, y1: 650, label: 'Rest Area', zh: '休息区' },        // the traveling merchant's cart, on its day (merchant.js)
+  { id: 'fish', x0: 1160, y0: 440, x1: 1420, y1: 700, label: 'Riverside Park: go fishing', zh: '河滨公园：去钓鱼' },
+  { id: 'soon', x0: 870, y0: 700, x1: 1110, y1: 900, label: 'Library', zh: '图书馆' },
+  { id: 'soon', x0: 1345, y0: 805, x1: 1495, y1: 885, label: 'Town Tour', zh: '环城观光' },
 ];
+const townZh = () => S.mapLang === 'zh';                                  // the map's language (the button at the top): signs, names and notes follow it
+const spotName = b => townZh() && b.zh ? b.zh : b.label;
 // ---- pets walking along the town's paths ----
 // whose town is on screen: mine, or a friend's (Nov 2026: tap a friend to see their Pet Town)
 let TOWN_OF = null;
@@ -10035,7 +10037,10 @@ function drawTownHouse(c, ex) {
 // ---- the train: tap the station, pick where to go, and ride there along the tracks ----
 // The tracks, in map pixels (checked against the pictures; the same in every season). The train leaves the station
 // up the branch to the tunnel, then goes round the big loop clockwise (right side, bottom, left side, top).
-const RAIL_BRANCH = [[905, 284], [935, 266], [962, 236], [1000, 193], [1050, 160], [1100, 128], [1127, 98], [1133, 74]];
+// Dec 21: the train leaves the platform to the left and goes round the loop anticlockwise (top, left side, bottom, right side);
+// only the trip to friends' towns leaves to the right, up the branch into the tunnel.
+const RAIL_WEST = [[832, 301], [600, 301], [572, 292], [550, 252], [540, 185], [528, 132], [505, 104], [490, 96]];
+const RAIL_BRANCH = [[905, 301], [935, 266], [962, 236], [1000, 193], [1050, 160], [1100, 128], [1127, 98], [1133, 74]];
 const RAIL_LOOP = [[1133, 74], [1160, 95], [1250, 99], [1350, 110], [1430, 145], [1480, 195], [1505, 270], [1510, 400], [1510, 780], [1495, 860],
   [1470, 915], [1430, 952], [1360, 967], [200, 967], [140, 950], [95, 915], [60, 870], [35, 810], [25, 740], [22, 400], [25, 280], [35, 215],
   [60, 160], [110, 120], [190, 97], [290, 88], [390, 88], [490, 96]];
@@ -10051,14 +10056,15 @@ const RIDES = [
 ];
 function openStation() {
   SFX.tap();
-  openModal(`<h2 class="mtitle">\ud83d\ude82 Train Station</h2><p class="center muted">Where would you like to go? All aboard!</p>
+  const zh = townZh();
+  openModal(`<h2 class="mtitle">\ud83d\ude82 ${zh ? '<span class="zh">火车站</span>' : 'Train Station'}</h2><p class="center muted">${zh ? '<span class="zh">想去哪里？上车啦！</span>' : 'Where would you like to go? All aboard!'}</p>
     <div class="stationgrid">${RIDES.map(r => `<button class="btn stationgo ${r.soon ? 'soon' : ''}" data-ride="${r.k}" ${r.soon ? 'aria-disabled="true"' : ''}>
-      <span class="sgi" aria-hidden="true">${r.icon}</span><b>${esc(r.name)}</b><small>${r.soon ? 'Coming soon' : r.zh}</small></button>`).join('')}</div>
-    <div class="row"><button class="btn" id="stClose">Stay here</button></div>`);
+      <span class="sgi" aria-hidden="true">${r.icon}</span><b ${zh ? 'class="zh"' : ''}>${esc(zh ? r.zh : r.name)}</b><small ${zh ? '' : 'class="zh"'}>${r.soon ? (zh ? '<span class="zh">快开放了</span>' : 'Coming soon') : esc(zh ? r.name : r.zh)}</small></button>`).join('')}</div>
+    <div class="row"><button class="btn" id="stClose">${zh ? '<span class="zh">不去了</span>' : 'Stay here'}</button></div>`);
   $('#stClose').addEventListener('click', () => closeModal(true));
   $('#modalBody').querySelectorAll('[data-ride]').forEach(b => b.addEventListener('click', () => {
     const r = RIDES.find(x => x.k === b.dataset.ride); if (!r) return;
-    if (r.soon) { SFX.tap(); toast(`The ${r.name} is coming soon!`); return; }
+    if (r.soon) { SFX.tap(); toast(townZh() ? `${r.zh}快开放了！` : `The ${r.name} is coming soon!`); return; }
     closeModal(true); startRide(r);
   }));
 }
@@ -10071,22 +10077,23 @@ function railAt(P, s) {
 }
 function ridePath(r) {
   if (r.tunnel) return railPath(RAIL_BRANCH.concat([[1135, 40], [1136, 74 - RIDE_GAP - 30]]));   // into the tunnel, the carriage too
+  const loop = RAIL_LOOP.slice().reverse();                                  // anticlockwise, from the top left
   let best = 0, bd = 1e9;                                                    // the point of the loop nearest the stop
-  for (let i = 1; i < RAIL_LOOP.length; i++) {
-    const a = RAIL_LOOP[i - 1], b = RAIL_LOOP[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+  for (let i = 1; i < loop.length; i++) {
+    const a = loop[i - 1], b = loop[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
     const k = Math.max(0, Math.min(1, ((r.stop[0] - a[0]) * dx + (r.stop[1] - a[1]) * dy) / L2)), x = a[0] + dx * k, y = a[1] + dy * k;
     const d = Math.hypot(r.stop[0] - x, r.stop[1] - y); if (d < bd) { bd = d; best = { i, x, y }; }
   }
-  return railPath(RAIL_BRANCH.concat(RAIL_LOOP.slice(1, best.i), [[best.x, best.y]]));
+  return railPath(RAIL_WEST.concat(loop.slice(1, best.i), [[best.x, best.y]]));
 }
 let RIDE = null;
 const RIDE_GAP = 74;                                                         // engine to carriage, along the track
 function startRide(r) {
-  const P = ridePath(r), lead = RIDE_GAP + 12;                               // the carriage starts on the platform, behind the engine
-  const full = railPath([[905 - lead, 284]].concat(P.pts));
+  const P = ridePath(r), lead = RIDE_GAP;                                    // the carriage starts on the platform, behind the engine
+  const full = railPath([r.tunnel ? [905 - lead, 301] : [832 + lead, 301]].concat(P.pts));
   RIDE = { r, P: full, s0: lead, dur: Math.max(2.6, Math.min(7, (full.len - lead) / 620)), t0: 0, puffs: [], flip: {}, done: false };
   $('.townbox').classList.add('riding'); SFX.tap();
-  toast(r.tunnel ? 'All aboard! Off through the tunnel to your friends\' towns!' : `All aboard! Next stop: ${r.name}!`);
+  toast(townZh() ? (r.tunnel ? '上车啦！穿过隧道去好友小镇！' : `上车啦！下一站：${r.zh}！`) : r.tunnel ? 'All aboard! Off through the tunnel to your friends\' towns!' : `All aboard! Next stop: ${r.name}!`);
 }
 function endRide() {
   const R = RIDE; if (!R || R.done) return; R.done = true; RIDE = null;
@@ -12776,13 +12783,16 @@ function renderTown() {
   const fst = TOWN_OF && friendSave(TOWN_OF), mine = S.pets[S.active];
   $('#townPlots').innerHTML = TOWN_SPOTS.filter(b => (!TOWN_OF || b.id === 'home' || b.id === 'soon' || b.id === 'rest' || b.id === 'fish' || b.id === 'aqua' || b.id === 'park') && b.not !== townSeason()).map((b, i) => {
     const st = `left:${pct(b.x0, TOWN_W)};top:${pct(b.y0, TOWN_H)};width:${pct(b.x1 - b.x0, TOWN_W)};height:${pct(b.y1 - b.y0, TOWN_H)}`;
-    const label = b.id === 'home' ? (TOWN_OF ? `${owner}'s house` : b.label) : b.label;
+    const label = b.id === 'home' && TOWN_OF ? (townZh() ? `${owner}的家` : `${owner}'s house`) : spotName(b);
     return `<button class="plot quiet ${b.id === 'shop' ? 'shopspot' : ''}" data-tspot="${TOWN_SPOTS.indexOf(b)}" style="${st}" aria-label="${esc(b.id === 'soon' ? label + ' (coming soon)' : label)}"><span class="plotname">${esc(label)}</span></button>`;
   }).join('');
-  $('#townNote').innerHTML = TOWN_OF ? `Tap ${esc(owner)}'s house and your ${esc((mine || {}).name || 'pet')} will go and visit!`
-    : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. Ride the train from the station to anywhere, your friends\' towns too!';
-  if (typeof merchHere === 'function' && merchHere()) $('#townNote').innerHTML += ' <b>The traveling merchant is at the Rest Area today only!</b>';
-  $('#townNote').innerHTML += '<span class="swipehint"> Swipe the map sideways to see all of it.</span>';
+  const zh = townZh(), merch = typeof merchHere === 'function' && merchHere();
+  $('#townNote').innerHTML = zh ? '<span class="zh">' + (TOWN_OF ? `点${esc(owner)}的家，你的${esc((mine || {}).name || '宠物')}就会去串门！`
+      : '点自己的家可以进去，点商业街去买东西，点河边去钓鱼，还有游乐园。在火车站坐小火车可以去任何地方，也能去好友小镇！')
+      + (merch ? ' <b>流动商人今天在休息区，只待一天！</b>' : '') + '<span class="swipehint"> 左右滑动可以看到整张地图。</span></span>'
+    : (TOWN_OF ? `Tap ${esc(owner)}'s house and your ${esc((mine || {}).name || 'pet')} will go and visit!`
+      : 'Tap your house to go inside, the mall on the shopping street to shop, the river to go fishing, or the amusement park. Ride the train from the station to anywhere, your friends\' towns too!')
+      + (merch ? ' <b>The traveling merchant is at the Rest Area today only!</b>' : '') + '<span class="swipehint"> Swipe the map sideways to see all of it.</span>';
 }
 function townSpotClick(b) {
   const s = TOWN_SPOTS[+b.dataset.tspot]; if (!s) return;
@@ -12792,7 +12802,7 @@ function townSpotClick(b) {
   if (s.id === 'rest') return openMerchant();
   if (s.id === 'fish' || s.id === 'aqua') return route(s.id);
   if (s.id === 'mall' || s.id === 'park') return openPlace(s.id);
-  SFX.tap(); toast(`The ${s.label} is coming soon!`);
+  SFX.tap(); toast(townZh() ? `${spotName(s)}快开放了！` : `The ${s.label} is coming soon!`);
 }
 // ================= CHALLENGES =================
 let chalId = 'zh';
