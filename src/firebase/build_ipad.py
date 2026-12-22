@@ -1,0 +1,28 @@
+# The iPad version (Dec 21, 2026): the same game, lighter. index.html carries ~15 MB of pictures and fonts inside it
+# (data: URIs), which iPad Safari keeps in memory all at once and can crash on. Here every one becomes its own small
+# file in a/ (named by its content), loaded only when it is shown. Also: a real iPad viewport, no double-tap zoom,
+# bigger keys on a touch screen. Same save, same family account as the main page (same site, so same storage).
+#   python3 build_ipad.py <in.html> <out.html>   (assets go to a/ beside out.html)
+import re, sys, os, hashlib, base64
+src, dst = sys.argv[1], sys.argv[2]
+s = open(src, encoding='utf8').read()
+adir = os.path.join(os.path.dirname(os.path.abspath(dst)), 'a'); os.makedirs(adir, exist_ok=True)
+EXT = {'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'font/woff2': 'woff2'}
+n = [0, 0]
+def put(m):
+    mime, b64 = m.group(1), m.group(2)
+    if mime not in EXT or len(b64) < 400: return m.group(0)          # tiny ones stay inline
+    data = base64.b64decode(b64); name = hashlib.sha1(data).hexdigest()[:16] + '.' + EXT[mime]
+    p = os.path.join(adir, name)
+    if not os.path.exists(p): open(p, 'wb').write(data); n[1] += len(data)
+    n[0] += 1; return 'a/' + name
+s = re.sub(r'data:([a-z]+/[a-z0-9+.-]+);base64,([A-Za-z0-9+/=]+)', put, s)
+head = ('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        '<meta name="apple-mobile-web-app-title" content="Spell Pets">\n'
+        '<style>html{-webkit-text-size-adjust:100%}button,.key,.btn,a,[role=button],canvas{touch-action:manipulation}'
+        'body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);-webkit-tap-highlight-color:transparent}'
+        '@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}</style>\n')
+i = s.index('<meta charset="utf-8">') + len('<meta charset="utf-8">')
+s = s[:i] + '\n' + head + s[i:]
+open(dst, 'w', encoding='utf8').write(s)
+print('ipad page', len(s) // 1024, 'KB;', n[0], 'pictures and fonts moved out,', n[1] // 1024, 'KB of new files')

@@ -18,3 +18,6 @@ if '<title>' not in out[:3000]: out = out.replace('<head>', '<head><title>Spell 
 open('../index.html', 'w', encoding='utf8').write(out)
 print('built index.html', len(out) // 1024, 'KB')
 PY
+# the iPad page: the same, with its pictures and fonts as separate files in a/
+cd ..
+rm -rf a && python3 src/firebase/build_ipad.py index.html ipad.html
