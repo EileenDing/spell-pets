@@ -701,6 +701,10 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .newtag.sale { background: #e8532f; }
 .prevbox.mystery .qmark { position: static; }
 @media (max-width: 560px) { .merchtop { flex-direction: column; text-align: center; } }
+/* boss fight hearts, in halves (Dec 21, 2026) */
+.bossp .heart { display: inline-block; position: relative; font-style: normal; width: 1.1em; }
+.bossp .heart::before { content: "\1F90D"; } .bossp .heart.full::before { content: "\2764\FE0F"; }
+.bossp .heart.half::after { content: "\2764\FE0F"; position: absolute; left: 0; top: 0; width: .55em; overflow: hidden; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
@@ -13384,7 +13388,7 @@ function initColl() {
 function renderCollButton() { const b = $('#collCount'); if (!b) return; try { const c = collCount(); b.textContent = `${c.own}/${c.all}`; } catch (e) { b.textContent = ''; } }
 // ================= WEEKEND BOSS (Dec 2026) =================
 // Saturday and Sunday a boss comes. Two players sit at one device and take turns, one word each, to knock down its health bar.
-//   Level 1: 15 words, opens when the team has got 150 words right this week (S.wk, goals.js). Drop: a Christmas look each (weekends 1-3).
+//   Level 1: 12 words (15 until Dec 21), opens when the team has got 150 words right this week (S.wk, goals.js). Drop: a Christmas look each (weekends 1-3).
 //   Level 2: 20 words, opens at 200 words and after level 1 is beaten. Drop: 2-3 Christmas Room things each.
 // The words are each player's own words from this week: the ones missed most (and hardest) first; if there aren't enough,
 // random words from the hardest ones they spelled this week; then their hardest words ever.
@@ -13394,7 +13398,7 @@ function renderCollButton() { const b = $('#collCount'); if (!b) return; try { c
 //   S.bossPop the day the boss pop-up was last shown
 // Nobody writes into anyone else's save: the partner's drops wait in the winner's save until the partner opens the game.
 const BOSS_FIRST_WEEK = '2026-12-21';                          // the first boss weekend is Dec 26-27
-const BOSS_LV = { 1: { need: 150, words: 15, name: 'Shadow Rex', kind: 'trex', look: { skin: 'midnight', hat: 'crown' } },
+const BOSS_LV = { 1: { need: 150, words: 12, name: 'Shadow Rex', kind: 'trex', look: { skin: 'midnight', hat: 'crown' } },
                   2: { need: 200, words: 20, name: 'Midnight Dragon', kind: 'dragon', look: { skin: 'midnight', hat: 'wizard' } } };
 // What bosses drop, per player: the 3 Christmas looks and the 16 Christmas Room things (14 pieces + wallpaper + floor),
 // only during the 6 boss weekends Dec 26 - Jan 31. Nothing of it is sold. Each prize comes out of a lucky box.
@@ -13502,28 +13506,27 @@ function bossPopup(B) {
 function bossPickMate() {
   const B = bossWeek(); if (!B.open || !B.ready) return renderBossPanel();
   const others = teamMembers().filter(m => m.p.id !== PROFILE.id);
-  if (!others.length) return bossStart(B.lv, null);
+  if (!others.length) return bossTry(B.lv, null);
   openModal(`<h2 class="mtitle">Who is fighting with you?</h2><p class="msub">Sit together at this ${'device'}. You take turns: one word each.</p>
     <div class="row">${others.map(m => `<button class="btn go big" data-mate="${esc(m.p.id)}">${esc(m.p.name)}</button>`).join('')}</div>
     <p class="center small"><button class="linkbtn" id="bmCancel">Not now</button></p>`);
   $('#bmCancel').addEventListener('click', () => closeModal(true));
-  document.querySelectorAll('[data-mate]').forEach(b => b.addEventListener('click', () => { closeModal(true); bossStart(B.lv, b.dataset.mate); }));
+  document.querySelectorAll('[data-mate]').forEach(b => b.addEventListener('click', () => { closeModal(true); bossTry(B.lv, b.dataset.mate); }));
 }
-// The fight: every word tried (right or wrong) is a turn, one player after the other. The boss strikes back at one
-// player (taking turns) every 3 words on level 1 (15 words) and every 4 words on level 2 (20 words): 5 strikes in a
-// fight with no misses, more for every miss. The count is one word early (strikes after words 2, 5, 8, 11, 14 on
-// level 1), so the fifth strike comes before the last word, not after the boss is already beaten. Each player has 3 hearts (6 when playing alone), so
-// 6 strikes knock out the team. A knocked-out player sits out and the partner takes their words. All knocked out: the
-// boss wins this time, and the fight can start again. A right word makes the boss flash and shake.
-const bossStrikeEvery = B => Math.max(1, Math.round(B.max / 5));
+// The fight (Dec 21, 2026): every word tried (right or wrong) is a turn, one player after the other. Every 4 words the
+// boss strikes back and every player loses half a heart. The count is one word early (strikes after words 3, 7, 11, ...),
+// so a fight with no misses gets struck 3 times on level 1 (12 words) and 5 times on level 2 (20 words). Each player
+// starts every fight with 3 hearts. All hearts gone: the boss wins this time. Fighting again costs each player coins:
+// $10 the first time, $15 the second, $5 more each time after (per level, per week). A right word makes the boss flash.
+const BOSS_STRIKE_EVERY = 4, BOSS_HEARTS = 3;
+const bossStrikeEvery = () => BOSS_STRIKE_EVERY;
 let BOSS = null;
 function bossStart(lv, mateId) {
   const W = weekOf(today()), L = BOSS_LV[lv], mate = mateId ? PROFILES.find(p => p.id === mateId) : null, mst = mate ? friendSave(mate.id) : null;
   const players = [{ id: PROFILE.id, name: PROFILE.name, st: S }].concat(mate && mst ? [{ id: mate.id, name: mate.name, st: mst }] : []);
   const nMe = players.length > 1 ? Math.ceil(L.words / 2) : L.words;
   players[0].q = bossWords(S, nMe, W); if (players[1]) players[1].q = bossWords(mst, L.words - nMe, W);
-  const hearts = players.length > 1 ? 3 : 6;
-  players.forEach(p => { p.pet = (p.st.pets || [])[p.st.active || 0] || null; p.hp = p.max = hearts; });
+  players.forEach(p => { p.pet = (p.st.pets || [])[p.st.active || 0] || null; p.hp = p.max = BOSS_HEARTS * 2; });   // in half hearts
   BOSS = { lv, W, hp: L.words, max: L.words, players, turn: 0, typed: '', busy: false, hits: 0, tries: 0, strikes: 0, mate: mateId };
   route('boss'); bossNext(true);
 }
@@ -13540,26 +13543,63 @@ function bossTurn(first) {
   if (!up(BOSS.turn) && P.length > 1) BOSS.turn = 1 - BOSS.turn;
   BOSS.typed = ''; BOSS.busy = false; renderBoss();
 }
-const hearts = p => '\u2764\ufe0f'.repeat(Math.max(0, p.hp)) + '\ud83e\udd0d'.repeat(Math.max(0, p.max - p.hp));
+const hearts = p => Array.from({ length: p.max / 2 }, (_, i) => `<i class="heart ${p.hp >= i * 2 + 2 ? 'full' : p.hp === i * 2 + 1 ? 'half' : ''}"></i>`).join('');
+const heartsTxt = h => (h / 2) + (h === 2 ? ' heart' : ' hearts');
 function bossStrike() {
   const B = BOSS, P = B.players, L = bossLv(B.lv);
-  let t = B.strikes % P.length; if (P[t].hp <= 0) t = 1 - t;   // the players take turns being struck
-  B.strikes++; const p = P[t]; p.hp--;
-  if (p.hp <= 0 && P[1 - t] && P[1 - t].hp > 0) { P[1 - t].q.push(...p.q); p.q = []; }   // knocked out: the partner takes their words
-  renderBoss({ hit: t });
+  B.strikes++; P.forEach(p => { if (p.hp > 0) p.hp--; });                // everyone loses half a heart
+  renderBoss({ hit: 'all' });
   SFX.bad(); const img = $('#bossImg'); img.classList.add('attack');
   $('#bossArena').classList.add('hurt');
   const out = P.every(x => x.hp <= 0);
-  $('#bStrike').innerHTML = `<p class="strikemsg">${esc(L.name)} strikes back at <b>${esc(p.name)}</b>! ${p.hp > 0 ? `${esc(p.name)} has ${p.hp} heart${p.hp === 1 ? '' : 's'} left.` : out ? '' : `${esc(p.name)} is knocked out! ${esc(P[1 - t].name)}, it's up to you now!`}</p>`;
+  $('#bStrike').innerHTML = `<p class="strikemsg">${esc(L.name)} strikes back! ${P.length > 1 ? 'Everyone loses' : 'You lose'} half a heart.
+    ${out ? '' : P.map(p => `${esc(p.name)}: ${heartsTxt(p.hp)} left.`).join(' ')}</p>`;
   setTimeout(() => { if (BOSS !== B) return; out ? bossLose() : bossTurn(false); }, 1900);
+}
+// ---- losing, and paying to fight again ----
+const bossLosses = (lv, W, ids) => Math.max(0, ...ids.map(id => { const st = id === PROFILE.id ? S : friendSave(id); const b = st && st.boss; return b && b.w === W && b.lost ? b.lost[lv] || 0 : 0; }));
+const bossAgainCost = n => n <= 0 ? 0 : 10 + 5 * (n - 1);
+const noteLoss = (st, W, lv, n) => { if (!st.boss || st.boss.w !== W) st.boss = { w: W, done: {} }; st.boss.lost = st.boss.lost || {}; st.boss.lost[lv] = Math.max(st.boss.lost[lv] || 0, n); };
+// change a partner's save from this device (their prize, their coins): the newest copy, changed, saved here and online
+async function editPartner(pid, fn) {
+  let st = localSave(pid);
+  if (cloudDb) { const d = await profDoc(pid).get().catch(() => null);
+    if (d && d.exists && d.data().json && (d.data().savedAt || 0) > ((st && st.savedAt) || 0)) st = migrate(JSON.parse(d.data().json), pid); }
+  if (!st || fn(st) === false) return;
+  st.savedAt = Date.now(); lsSet(lsKey(pid), JSON.stringify(st));
+  const prof = PROFILES.find(p => p.id === pid); if (prof) { prof.savedAt = st.savedAt; storeProfiles(); }
+  if (typeof FCACHE !== 'undefined') delete FCACHE[pid];
+  if (cloudDb) await pushProfile(pid);
+}
+// start a fight; after a lost one this week, each player pays first
+function bossTry(lv, mateId) {
+  const W = weekOf(today()), ids = [PROFILE.id].concat(mateId ? [mateId] : []), cost = bossAgainCost(bossLosses(lv, W, ids));
+  if (!cost) return bossStart(lv, mateId);
+  const mate = mateId && PROFILES.find(p => p.id === mateId), mst = mateId && friendSave(mateId), short = [];
+  if (S.coins < cost) short.push(`${PROFILE.name} needs $${money(cost - S.coins)} more`);
+  if (mst && (mst.coins || 0) < cost) short.push(`${mate.name} needs $${money(cost - (mst.coins || 0))} more`);
+  openModal(`<h2 class="mtitle">Fight ${esc(bossLv(lv).name)} again?</h2><div class="center"><img class="pxi bossbig ${bossCls(lv)}" src="${bossPic(lv)}" alt=""></div>
+    <p class="center">It costs <b>${coinAmt(cost)} each</b>${mate ? ` (${esc(PROFILE.name)} and ${esc(mate.name)})` : ''}. Your hearts come back full.</p>
+    ${short.length ? `<p class="center bad">${esc(short.join('. '))}. Spell more words to earn coins!</p>` : ''}
+    <div class="row">${short.length ? '' : `<button class="btn go big" id="baPay">Pay and fight!</button>`}<button class="btn" id="baNo">Not now</button></div>`);
+  $('#baNo').addEventListener('click', () => closeModal(true));
+  const pay = $('#baPay'); if (pay) pay.addEventListener('click', () => {
+    closeModal(true); S.coins = Math.round((S.coins - cost) * 10) / 10; save(); renderHud();
+    if (mateId) editPartner(mateId, st => { st.coins = Math.round(((st.coins || 0) - cost) * 10) / 10; }).catch(e => console.warn('boss fee', e));
+    SFX.coin(); bossStart(lv, mateId);
+  });
 }
 function bossLose() {
   const B = BOSS, L = bossLv(B.lv); BOSS = null; SFX.bad();
+  const ids = B.players.map(p => p.id), n = bossLosses(B.lv, B.W, ids) + 1, cost = bossAgainCost(n);
+  noteLoss(S, B.W, B.lv, n); save();
+  if (B.mate) editPartner(B.mate, st => noteLoss(st, B.W, B.lv, n)).catch(e => console.warn('boss loss', e));
   $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">${esc(L.name)} won this time!</h2>
     <div class="center"><img class="pxi bossbig ${bossCls(B.lv)}" src="${bossPic(B.lv)}" alt=""></div>
-    <p class="center">You knocked off <b>${B.max - B.hp}</b> of its ${B.max} health. Your hearts are back: try again, and remember the words it showed you!</p>
+    <p class="center">You knocked off <b>${B.max - B.hp}</b> of its ${B.max} health. Remember the words it showed you!</p>
+    <p class="center">Fighting again costs ${coinAmt(cost)} each.</p>
     <div class="row"><button class="btn go big" id="bAgain">Try again</button><button class="btn" id="bHome">Home</button></div></div>`;
-  $('#bAgain').addEventListener('click', () => bossStart(B.lv, B.mate)); $('#bHome').addEventListener('click', () => route('home'));
+  $('#bAgain').addEventListener('click', () => bossTry(B.lv, B.mate)); $('#bHome').addEventListener('click', () => route('home'));
 }
 function renderBoss(strike) {
   const B = BOSS, L = bossLv(B.lv), p = bossCur(), w = BY_ID[p.q[0]], next = bossStrikeEvery(B) - (B.tries + 1) % bossStrikeEvery(B);
@@ -13568,7 +13608,7 @@ function renderBoss(strike) {
       <div class="bosshp"><i style="width:${B.hp / B.max * 100}%"></i><span>${B.hp} / ${B.max}</span></div>
       <img class="pxi bossbig ${bossCls(B.lv)}" id="bossImg" src="${bossPic(B.lv)}" alt="${esc(L.name)}">
       <p class="strikein">${strike ? '' : `\u26a0\ufe0f It strikes back in <b>${next}</b> word${next === 1 ? '' : 's'}`}</p>
-      <div class="bossteam">${B.players.map((q, i) => `<div class="bossp ${!strike && i === B.turn ? 'on' : ''} ${q.hp <= 0 ? 'ko' : ''} ${strike && strike.hit === i ? 'hurt' : ''}">${q.pet ? `<img class="pxi" src="${petURL(q.pet)}" alt="">` : ''}<b>${esc(q.name)}</b><span class="hearts" aria-label="${q.hp} hearts">${hearts(q)}</span><small>${q.hp > 0 ? `${q.q.length} left` : 'knocked out'}</small></div>`).join('')}</div>
+      <div class="bossteam">${B.players.map((q, i) => `<div class="bossp ${!strike && i === B.turn ? 'on' : ''} ${q.hp <= 0 ? 'ko' : ''} ${strike && (strike.hit === 'all' || strike.hit === i) ? 'hurt' : ''}">${q.pet ? `<img class="pxi" src="${petURL(q.pet)}" alt="">` : ''}<b>${esc(q.name)}</b><span class="hearts" aria-label="${heartsTxt(q.hp)}">${hearts(q)}</span><small>${q.hp > 0 ? `${q.q.length} left` : 'knocked out'}</small></div>`).join('')}</div>
     </div>`;
   if (strike) { $('#bossBody').innerHTML = arena + '<div id="bStrike" aria-live="assertive"></div>'; return; }
   $('#bossBody').innerHTML = arena + `
@@ -13688,7 +13728,7 @@ function bossWin() {
     <div class="row">${next.ready && next.lv === 2 ? '<button class="btn go big" id="bLv2">Fight level 2!</button>' : ''}<button class="btn" id="bHome">Home</button></div></div>`;
   const mate = B.players[1] ? B.players[1].id : null; BOSS = null;
   wireLuckyBoxes($('#bossBody')); $('#bHome').addEventListener('click', () => route('home'));
-  const l2 = $('#bLv2'); if (l2) l2.addEventListener('click', () => bossStart(2, mate));
+  const l2 = $('#bLv2'); if (l2) l2.addEventListener('click', () => bossTry(2, mate));
 }
 // The partner fought at this device, so their prizes go straight into their save: the newest copy (online or here),
 // with the prizes added, saved here and online. If that fails (offline), the prizes still wait in the winner's save

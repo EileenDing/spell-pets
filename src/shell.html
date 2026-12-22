@@ -631,6 +631,10 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .newtag.sale { background: #e8532f; }
 .prevbox.mystery .qmark { position: static; }
 @media (max-width: 560px) { .merchtop { flex-direction: column; text-align: center; } }
+/* boss fight hearts, in halves (Dec 21, 2026) */
+.bossp .heart { display: inline-block; position: relative; font-style: normal; width: 1.1em; }
+.bossp .heart::before { content: "\1F90D"; } .bossp .heart.full::before { content: "\2764\FE0F"; }
+.bossp .heart.half::after { content: "\2764\FE0F"; position: absolute; left: 0; top: 0; width: .55em; overflow: hidden; }
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
