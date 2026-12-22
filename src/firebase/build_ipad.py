@@ -24,12 +24,42 @@ head = ('<meta name="viewport" content="width=device-width, initial-scale=1, vie
         '@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}'
         # the play screen on one page (Dec 21): tighter gaps; turned sideways, what the word means sits beside the game
         'body{box-sizing:border-box;margin:0}@media (min-width:700px){#stage{gap:10px}#stage .fb:empty{min-height:0}#scr-play{gap:10px}}'
-        '@media (min-width:1000px) and (orientation:landscape){.wrap:has(>#scr-play:not([hidden])),#scr-play{max-width:1120px}'
-        '#stage{grid-template-columns:minmax(0,1fr) 330px;column-gap:18px;align-items:start}'
-        '#stage>*{grid-column:1}#stage>.meaning{grid-column:2;grid-row:1/span 12;align-self:start}'
-        '#stage .arena{height:300px}}'
+        # turned sideways: the game on the left; listening, feedback and what it means (常用词组 in Chinese) on the right
+        '@media (min-width:1000px) and (orientation:landscape){.wrap:has(>#scr-play:not([hidden])),#scr-play{max-width:1140px}'
+        '#stage.split{grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);column-gap:20px;align-items:stretch}'
+        '#stage.split>.pmain,#stage.split>.pside{display:flex;flex-direction:column;gap:12px;min-width:0}'
+        '#stage.split>.pmain{justify-content:center}#stage.split>.pmain>*{margin-top:0;margin-bottom:0}'
+        '#stage.split>.pside>.meaning,#stage.split>.pside>.zhans{flex:1;margin:0;align-content:start;justify-content:flex-start}'
+        '#stage.split .kb .key{min-width:54px;height:56px;font-size:22px}#stage.split .kb .key.wide{min-width:84px}#stage.split .kb .kbrow{gap:6px}'
+        '#stage.split .arena{height:clamp(280px,calc(100vh - 250px),460px)}'
+        '#stage.split>.pside>.fb:empty{display:none}#stage.split>.pside>.fb{min-height:0}}'
         '</style>\n')
+STAGE_JS = '''<script>
+// iPad, turned sideways: each play screen is split into the game (left) and the side (right). The game's own code
+// fills #stage as before; right after, its parts are moved into two columns (and back when the iPad is turned upright).
+(function () {
+  var st = document.getElementById('stage'); if (!st) return;
+  var mq = matchMedia('(min-width:1000px) and (orientation:landscape)');
+  var SIDE = '.ask,.cue,.zhhint,.fb,.meaning,.zhans', GAME = '.arena,.kb,.opts,.zhopts';
+  var d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  function arrange() {
+    if (st.firstElementChild && st.firstElementChild.classList.contains('pmain')) {
+      var kids = [].slice.call(st.querySelectorAll(':scope>.pmain>*,:scope>.pside>*')).sort(function (a, b) { return a._o - b._o; });
+      st.replaceChildren.apply(st, kids);
+    }
+    st.classList.remove('split');
+    if (!mq.matches || !st.querySelector(GAME)) return;
+    var main = document.createElement('div'), side = document.createElement('div'); main.className = 'pmain'; side.className = 'pside';
+    [].slice.call(st.children).forEach(function (k, i) { k._o = i; (k.matches(SIDE) ? side : main).appendChild(k); });
+    st.replaceChildren(main, side); st.classList.add('split');
+  }
+  Object.defineProperty(st, 'innerHTML', { get: function () { return d.get.call(this); }, set: function (v) { d.set.call(this, v); arrange(); } });
+  (mq.addEventListener ? mq.addEventListener('change', arrange) : mq.addListener(arrange)); arrange();
+})();
+</script>
+'''
 i = s.index('<meta charset="utf-8">') + len('<meta charset="utf-8">')
 s = s[:i] + '\n' + head + s[i:]
+s = s + STAGE_JS                                                      # at the very end: #stage exists by then
 open(dst, 'w', encoding='utf8').write(s)
 print('ipad page', len(s) // 1024, 'KB;', n[0], 'pictures and fonts moved out,', n[1] // 1024, 'KB of new files')

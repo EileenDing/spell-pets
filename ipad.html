@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Spell Pets">
-<style>html{-webkit-text-size-adjust:100%}button,.key,.btn,a,[role=button],canvas{touch-action:manipulation}body{-webkit-tap-highlight-color:transparent}@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}body{box-sizing:border-box;margin:0}@media (min-width:700px){#stage{gap:10px}#stage .fb:empty{min-height:0}#scr-play{gap:10px}}@media (min-width:1000px) and (orientation:landscape){.wrap:has(>#scr-play:not([hidden])),#scr-play{max-width:1120px}#stage{grid-template-columns:minmax(0,1fr) 330px;column-gap:18px;align-items:start}#stage>*{grid-column:1}#stage>.meaning{grid-column:2;grid-row:1/span 12;align-self:start}#stage .arena{height:300px}}</style>
+<style>html{-webkit-text-size-adjust:100%}button,.key,.btn,a,[role=button],canvas{touch-action:manipulation}body{-webkit-tap-highlight-color:transparent}@media (min-width:700px) and (pointer:coarse){.kb .key{min-width:62px;height:60px;font-size:24px}.kb .key.wide{min-width:96px}}body{box-sizing:border-box;margin:0}@media (min-width:700px){#stage{gap:10px}#stage .fb:empty{min-height:0}#scr-play{gap:10px}}@media (min-width:1000px) and (orientation:landscape){.wrap:has(>#scr-play:not([hidden])),#scr-play{max-width:1140px}#stage.split{grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);column-gap:20px;align-items:stretch}#stage.split>.pmain,#stage.split>.pside{display:flex;flex-direction:column;gap:12px;min-width:0}#stage.split>.pmain{justify-content:center}#stage.split>.pmain>*{margin-top:0;margin-bottom:0}#stage.split>.pside>.meaning,#stage.split>.pside>.zhans{flex:1;margin:0;align-content:start;justify-content:flex-start}#stage.split .kb .key{min-width:54px;height:56px;font-size:22px}#stage.split .kb .key.wide{min-width:84px}#stage.split .kb .kbrow{gap:6px}#stage.split .arena{height:clamp(280px,calc(100vh - 250px),460px)}#stage.split>.pside>.fb:empty{display:none}#stage.split>.pside>.fb{min-height:0}}</style>
 
 <title>Spell Pets</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -13997,4 +13997,27 @@ function merchNotice() {
   M.seen = today(); save();
   setTimeout(() => toast(S.mapLang === 'zh' ? '\u6d41\u52a8\u5546\u4eba\u4eca\u5929\u6765\u5230\u4e86\u5c0f\u9547\u7684\u4f11\u606f\u533a\uff01' : 'The traveling merchant is in Pet Town today! Find the cart at the Rest Area.'), 600);
 }
+</script>
+<script>
+// iPad, turned sideways: each play screen is split into the game (left) and the side (right). The game's own code
+// fills #stage as before; right after, its parts are moved into two columns (and back when the iPad is turned upright).
+(function () {
+  var st = document.getElementById('stage'); if (!st) return;
+  var mq = matchMedia('(min-width:1000px) and (orientation:landscape)');
+  var SIDE = '.ask,.cue,.zhhint,.fb,.meaning,.zhans', GAME = '.arena,.kb,.opts,.zhopts';
+  var d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  function arrange() {
+    if (st.firstElementChild && st.firstElementChild.classList.contains('pmain')) {
+      var kids = [].slice.call(st.querySelectorAll(':scope>.pmain>*,:scope>.pside>*')).sort(function (a, b) { return a._o - b._o; });
+      st.replaceChildren.apply(st, kids);
+    }
+    st.classList.remove('split');
+    if (!mq.matches || !st.querySelector(GAME)) return;
+    var main = document.createElement('div'), side = document.createElement('div'); main.className = 'pmain'; side.className = 'pside';
+    [].slice.call(st.children).forEach(function (k, i) { k._o = i; (k.matches(SIDE) ? side : main).appendChild(k); });
+    st.replaceChildren(main, side); st.classList.add('split');
+  }
+  Object.defineProperty(st, 'innerHTML', { get: function () { return d.get.call(this); }, set: function (v) { d.set.call(this, v); arrange(); } });
+  (mq.addEventListener ? mq.addEventListener('change', arrange) : mq.addListener(arrange)); arrange();
+})();
 </script>
