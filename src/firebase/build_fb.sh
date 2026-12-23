@@ -15,6 +15,7 @@ i = src.index('<script>')
 out = src[:i] + '<script>' + head + '</script>\n<script>' + shim.replace('</script', '<\\/script') + '</script>\n' + src[i:]
 out = out.replace('Progress saves automatically on this device and to your Claude account when signed in.', 'Progress saves automatically on this device and to the family account.')
 if '<title>' not in out[:3000]: out = out.replace('<head>', '<head><title>Spell Pets</title>', 1)
+out = out.replace('<title>Spell Pets</title>', '<title>Spell Pets</title>\n' + open('firebase/icons.html', encoding='utf8').read(), 1)
 open('../index.html', 'w', encoding='utf8').write(out)
 print('built index.html', len(out) // 1024, 'KB')
 PY
