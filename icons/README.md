@@ -16,5 +16,5 @@ and carried into `ipad.html` by the iPad build.
 
 Seasonal variants are in `seasons/`. `season.js` selects the current icon using
 the same solar-term boundaries as Pet Town, based on the device local date.
-It refreshes at midnight and when the page becomes visible. Christmas runs December 1 through January 14; `?season=spring` (or summer/autumn/winter/xmas) previews a season.
+It refreshes at midnight and when the page becomes visible. Christmas runs December 20 through January 1, inclusive; `?season=spring` (or summer/autumn/winter/xmas) previews a season.
 Existing iPad shortcuts may retain the icon captured when they were added.

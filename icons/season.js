@@ -1,8 +1,8 @@
-// Match Pet Town's start-of-season solar terms and Christmas dates.
+// Match Pet Town's solar terms; Christmas icon runs December 20 through January 1.
 (() => {
   function seasonForDate(date) {
     const y = date.getFullYear(), Y = y % 100;
-    if (date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() < 15)) return 'xmas';
+    if ((date.getMonth() === 11 && date.getDate() >= 20) || (date.getMonth() === 0 && date.getDate() === 1)) return 'xmas';
     const d = c => Math.floor(Y * 0.2422 + c), L = Math.floor(Y / 4);
     const starts = [
       [new Date(y, 1, d(3.87) - Math.floor((Y - 1) / 4)), 'spring'],
