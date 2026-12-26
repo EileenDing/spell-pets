@@ -609,6 +609,9 @@ function buildSession() {
   const due = shuffle(dueMistakes()).slice(0, SESSION_SIZE);
   const items = due.map(id => ({ id, review: true }));
   const used = new Set(due);
+  // up to 2 spot checks of new words first learned while fishing (fish.js), through the normal three rounds
+  const fished = shuffle(Object.keys(S.fishNew || {}).filter(id => BY_ID[id] && !S.mistakes[id])).slice(0, Math.min(2, SESSION_SIZE - items.length));
+  for (const id of fished) { items.push({ id, review: false, practice: true }); used.add(id); }
   // new words come in level order, starting where the level test placed the child
   const start = (S.place && S.place.pos) || 0;
   const fresh = id => BY_ID[id] && !S.seen[id] && !S.mistakes[id] && !used.has(id);
@@ -1133,7 +1136,7 @@ function finishSession() {
     const pay = all ? (it.review ? 2 : 1) : 0; earned += pay; if (all) right++;
     if (LX) { if (all) { LX.ok[it.id] = 1; delete LX.miss[it.id]; } else LX.miss[it.id] = t; }
     else if (LB) { LB.seen[it.id] = 1; if (all) { LB.ok[it.id] = 1; delete LB.miss[it.id]; } else LB.miss[it.id] = t; }
-    else { S.seen[it.id] = 1; if (all) delete S.mistakes[it.id]; else S.mistakes[it.id] = t; }
+    else { S.seen[it.id] = 1; if (all) delete S.mistakes[it.id]; else S.mistakes[it.id] = t; if (S.fishNew) delete S.fishNew[it.id]; if (S.fishFix) delete S.fishFix[it.id]; }
     return { w, r, pay, review: it.review };
   });
   settlePerfectDay();

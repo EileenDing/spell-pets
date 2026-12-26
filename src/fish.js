@@ -4,7 +4,10 @@
 // to $5) every time you catch one. Finishing an album pays once: $5 to $15 (in the guide).
 // The words: first the Mistake notebook; when that is empty, the next new words of the daily lessons (a word got
 // right here counts as learned there, a word missed goes into the notebook), then words already learned.
-// A fish gets away after 2 misses.
+// A notebook word spelled right here stays in the notebook (it is cleared only by the daily lesson's three rounds) but
+// fishing skips it until it is missed again: S.fishFix[id] = 1. New words got right here are spot-checked later in
+// the daily lesson (up to 2 a day, through the normal three rounds): S.fishNew[id] = day.
+// A fish gets away after 3 misses.
 //   S.fish = { caught: { <fish>: count }, albums: { <album>: 1 }, earned: coins from the aquarium, v2: 1 (moved to the guide) }
 // The fish are the user's fish guide (Dec 20, 2026): 10 albums of 10, in fishdata.js (FISH_ALBUMS, FISH_ROWS), pictures
 // in fish/<album>.webp. Each fish has its own chance to bite (all 100 add up to 100%): common 1-word fish 48% in all,
@@ -13,7 +16,7 @@
 const FISH = FISH_ROWS.map(([id, name, zh, album, cell, words, price, bite, size, cm, era, about, zhabout]) => ({ id, name, zh, album, cell, words, price, bite, size, cm, era, about, zhabout }));
 const FISH_BY = Object.fromEntries(FISH.map(f => [f.id, f]));
 const FISH_RARITY = { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 5: 'Legendary' };
-const FISH_LINE = 2;
+const FISH_LINE = 3;
 // the fish of the first fishing days (Dec 2026, drawn by the game) that are in the guide too
 const FISH_OLD = { goldfish: 'pond-1', carp: 'carps-7', catfish: 'bottom-9', trout: 'rivers-9', pike: 'rivers-10', clownfish: 'reef-1',
   bluetang: 'reef-2', butterfly: 'reef-3', angelfish: 'pond-10', parrotfish: 'reef-10', tuna: 'ocean-8', swordfish: 'ocean-7', sunfish: 'ocean-9',
@@ -41,7 +44,8 @@ function pickFish() {
 // ---- the words: Mistake notebook first, then the daily lessons' next new words, then learned ones ----
 function fishNextWord(used) {
   const ok = id => okWord(BY_ID[id]) && !BY_ID[id].lab && !used.has(id);
-  const mis = Object.keys(S.mistakes).filter(ok).sort((a, b) => (S.mistakes[a] < S.mistakes[b] ? -1 : 1));
+  const fix = S.fishFix || {};
+  const mis = Object.keys(S.mistakes).filter(id => ok(id) && !fix[id]).sort((a, b) => (S.mistakes[a] < S.mistakes[b] ? -1 : 1));
   if (mis.length) return { id: mis[0], kind: 'mistake' };
   const start = (S.place && S.place.pos) || 0;
   for (const id of [...ORDER.slice(start), ...ORDER.slice(0, start)]) if (ok(id) && !S.seen[id]) return { id, kind: 'new' };
@@ -51,12 +55,12 @@ function fishNextWord(used) {
 // ---- the fishing screen ----
 let FISHING = null;
 function renderFishing() {
-  const F = fishState(), n = Object.keys(F.caught).length, mis = Object.keys(S.mistakes).filter(id => okWord(BY_ID[id]) && !BY_ID[id].lab).length;
+  const F = fishState(), n = Object.keys(F.caught).length, mis = Object.keys(S.mistakes).filter(id => okWord(BY_ID[id]) && !BY_ID[id].lab && !(S.fishFix || {})[id]).length;
   FISHING = null;
   $('#fishBody').innerHTML = `<div class="panel fishwater idle"><div class="bobber" aria-hidden="true"></div><p class="fishmsg">The river is calm. Cast your line!</p></div>
     <div class="row center"><button class="btn go big" id="fishCast">Cast your line</button><button class="btn" id="fishAqua">Aquarium (${n}/${FISH.length} kinds)</button></div>
     <p class="muted small center">${mis ? `The words come from your Mistake notebook first (${mis} to fix).` : 'Your Mistake notebook is empty, so the words are the next new ones from your lessons.'}
-      Easy fish need 1 word, bigger ones 2, precious ones 3 and very rare ones 5. Two misses and the fish gets away!</p>
+      Easy fish need 1 word, bigger ones 2, precious ones 3 and very rare ones 5. Three misses and the fish gets away!</p>
     ${isTester() ? `<div class="panel testtools"><label>Test: the next fish to bite <select id="fishPick"><option value="">By luck (normal)</option>${FISH_ALBUMS.map(a => `<optgroup label="${esc(a.name)}">${FISH.filter(x => x.album === a.id).map(x => `<option value="${x.id}" ${FISH_TEST === x.id ? 'selected' : ''}>${esc(x.name)} \u00b7 ${x.words} word${x.words > 1 ? 's' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label></div>` : ''}`;
   const fp = $('#fishPick'); if (fp) fp.addEventListener('change', () => { FISH_TEST = fp.value; });
   $('#fishCast').addEventListener('click', fishCast); $('#fishAqua').addEventListener('click', () => route('aqua'));
@@ -109,14 +113,16 @@ function fishCheck() {
   const ok = w.alt.includes(Fi.typed.toLowerCase().replace(/\u2019/g, "'"));
   fishTyped(ok ? 'ok' : 'no', w.w);
   if (ok) {                                                       // counts like a word learned in the daily lessons
-    delete S.mistakes[id]; S.seen[id] = 1; noteWeekWords(1);
+    if (S.mistakes[id]) (S.fishFix = S.fishFix || {})[id] = 1;     // stays in the notebook for the daily lesson
+    else if (Fi.word.kind === 'new') (S.fishNew = S.fishNew || {})[id] = t;   // spot-check it in a daily lesson
+    S.seen[id] = 1; noteWeekWords(1);
     const W = weekOf(t); S.wkSp = S.wkSp || {}; (S.wkSp[W] = S.wkSp[W] || {})[id] = 1;
     Fi.got++; save(); SFX.good();
     if (Fi.got >= Fi.need) return setTimeout(fishLanded, 700);
     $('#fFb').innerHTML = `<span class="good">${icon('check')} Got it! Reel in more\u2026</span>`;
     setTimeout(() => { Fi.word = fishNextWord(Fi.used); Fi.used.add(Fi.word.id); Fi.typed = ''; Fi.busy = false; renderFishTurn(false); }, 900);
   } else {
-    S.mistakes[id] = t; S.seen[id] = 1;
+    S.mistakes[id] = t; S.seen[id] = 1; if (S.fishFix) delete S.fishFix[id]; if (S.fishNew) delete S.fishNew[id];
     const W = weekOf(t); S.wkMiss = S.wkMiss || {}; const m = S.wkMiss[W] = S.wkMiss[W] || {}; m[id] = (m[id] || 0) + 1;
     Fi.line--; save(); SFX.bad();
     $('#fFb').innerHTML = `<div class="answer"><span class="badtxt">${icon('cross')} The line slipped! The right spelling is</span><div class="typed">${[...w.w].map(c => `<span class="tile ok">${esc(c)}</span>`).join('')}</div><p class="muted small">This word goes into your Mistake notebook.</p></div>
