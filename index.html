@@ -10194,6 +10194,7 @@ function initPlaces() {
     SFX.tap(); toast(S.mapLang === 'zh' ? `${s.zh}\u5feb\u5f00\u653e\u4e86\uff01` : `The ${s.en} is coming soon!`);
   });
 }
+const ZH_WORD_X = 1.1;                                          // Dec 26, 2026: each Chinese character counts as 1.1 boss words
 // ================= 中文挑战 (grade 1–2 characters) =================
 // the four textbooks (data + recorded audio are stored by book)
 const ZH_BOOKS = [
@@ -10524,7 +10525,7 @@ function finishZh() {
   const p = ZH_PARTS[P.zhPart]; z.done[p.id + '-' + P.zhIdx] = 1;
   const sres = noteStreak('zh'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins = Math.round((S.coins + earned) * 10) / 10; S.earned = Math.round((S.earned + earned) * 10) / 10;
-  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right);
+  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right * ZH_WORD_X);   // a character counts 1.1 words for the weekend boss
   save(); renderHud(); SFX.coin(); if (firstToday) setTimeout(SFX.fanfare, 250);
   $('#roundLabel').textContent = '成绩'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   const partNow = zhPartDone(p);
@@ -13460,7 +13461,7 @@ function boxThingInfo(t) { const [kind, k] = t.split(':');
   return { name: x.name + (kind === 'w' ? ' wallpaper' : ' floor'), img: `<span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + k)})"></span>` }; }
 function noteWeekWords(n) {
   const w = weekOf(today()); S.wk = S.wk || {}; if (!S.wk0) S.wk0 = w;
-  if (!n) return; S.wk[w] = (S.wk[w] || 0) + n;
+  if (!n) return; S.wk[w] = Math.round(((S.wk[w] || 0) + n) * 10) / 10;   // tenths: a Chinese character counts 1.1
   const ks = Object.keys(S.wk).sort(); while (ks.length > WK_KEEP) delete S.wk[ks.shift()];
 }
 function learnedSoFar(st) {
@@ -13498,7 +13499,7 @@ function teamGoal() {
     if (allHere && !PROFILE.test && mem.length) { S.wkg = goal; save(); }
   }
   const got = mem.map(m => ({ id: m.p.id, name: m.p.name, n: (m.st.wk || {})[W] || 0 }));
-  return { ...goal, W, got, total: got.reduce((s, x) => s + x.n, 0) };
+  return { ...goal, W, got, total: Math.floor(got.reduce((s, x) => s + x.n, 0) + 1e-6) };
 }
 function renderTeamGoal() {
   const box = $('#teamPanel'); if (!box) return;
@@ -13652,7 +13653,7 @@ function bossWords(st, n, W) {
 function bossWeek() {
   const t = today(), W = weekOf(t), dow = daysBetween(W, t);  // 0 = Monday ... 5 = Saturday, 6 = Sunday
   const T = (() => { try { return teamGoal(); } catch (e) { return null; } })();
-  const total = T ? T.total : ((S.wk || {})[W] || 0);
+  const total = T ? T.total : Math.floor(((S.wk || {})[W] || 0) + 1e-6);
   const won = lv => teamMembers().some(m => m.st.boss && m.st.boss.w === W && m.st.boss.done && m.st.boss.done[lv]);
   const first = W >= BOSS_FIRST_WEEK, open = first && dow >= 5;
   const lv = !won(1) ? 1 : !won(2) ? 2 : 0;                   // the next level to beat (0: both beaten)

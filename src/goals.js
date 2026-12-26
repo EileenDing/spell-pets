@@ -20,7 +20,7 @@ function boxThingInfo(t) { const [kind, k] = t.split(':');
   return { name: x.name + (kind === 'w' ? ' wallpaper' : ' floor'), img: `<span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + k)})"></span>` }; }
 function noteWeekWords(n) {
   const w = weekOf(today()); S.wk = S.wk || {}; if (!S.wk0) S.wk0 = w;
-  if (!n) return; S.wk[w] = (S.wk[w] || 0) + n;
+  if (!n) return; S.wk[w] = Math.round(((S.wk[w] || 0) + n) * 10) / 10;   // tenths: a Chinese character counts 1.1
   const ks = Object.keys(S.wk).sort(); while (ks.length > WK_KEEP) delete S.wk[ks.shift()];
 }
 function learnedSoFar(st) {
@@ -58,7 +58,7 @@ function teamGoal() {
     if (allHere && !PROFILE.test && mem.length) { S.wkg = goal; save(); }
   }
   const got = mem.map(m => ({ id: m.p.id, name: m.p.name, n: (m.st.wk || {})[W] || 0 }));
-  return { ...goal, W, got, total: got.reduce((s, x) => s + x.n, 0) };
+  return { ...goal, W, got, total: Math.floor(got.reduce((s, x) => s + x.n, 0) + 1e-6) };
 }
 function renderTeamGoal() {
   const box = $('#teamPanel'); if (!box) return;

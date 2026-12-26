@@ -77,7 +77,7 @@ function bossWords(st, n, W) {
 function bossWeek() {
   const t = today(), W = weekOf(t), dow = daysBetween(W, t);  // 0 = Monday ... 5 = Saturday, 6 = Sunday
   const T = (() => { try { return teamGoal(); } catch (e) { return null; } })();
-  const total = T ? T.total : ((S.wk || {})[W] || 0);
+  const total = T ? T.total : Math.floor(((S.wk || {})[W] || 0) + 1e-6);
   const won = lv => teamMembers().some(m => m.st.boss && m.st.boss.w === W && m.st.boss.done && m.st.boss.done[lv]);
   const first = W >= BOSS_FIRST_WEEK, open = first && dow >= 5;
   const lv = !won(1) ? 1 : !won(2) ? 2 : 0;                   // the next level to beat (0: both beaten)

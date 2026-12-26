@@ -1,3 +1,4 @@
+const ZH_WORD_X = 1.1;                                          // Dec 26, 2026: each Chinese character counts as 1.1 boss words
 // ================= 中文挑战 (grade 1–2 characters) =================
 // the four textbooks (data + recorded audio are stored by book)
 const ZH_BOOKS = [
@@ -328,7 +329,7 @@ function finishZh() {
   const p = ZH_PARTS[P.zhPart]; z.done[p.id + '-' + P.zhIdx] = 1;
   const sres = noteStreak('zh'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins = Math.round((S.coins + earned) * 10) / 10; S.earned = Math.round((S.earned + earned) * 10) / 10;
-  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right);
+  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right * ZH_WORD_X);   // a character counts 1.1 words for the weekend boss
   save(); renderHud(); SFX.coin(); if (firstToday) setTimeout(SFX.fanfare, 250);
   $('#roundLabel').textContent = '成绩'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   const partNow = zhPartDone(p);
