@@ -11859,6 +11859,9 @@ function localSave(id) { try { const t = lsGet(lsKey(id)); return t ? migrate(JS
 let LEGACY = (() => { try { const t = lsGet(LS_KEY); const o = t ? migrate(JSON.parse(t)) : null; return o && (o.pets.length || o.sessions) ? o : null; } catch (e) { return null; } })();
 let PROFILE = PROFILES.find(p => p.id === lsGet(LS_ACTIVE) && !p.test) || null;
 let S = (PROFILE && localSave(PROFILE.id)) || freshState();
+// PUSHED[id]: the savedAt of the last copy that reached the cloud from this device. A save that did not get there
+// (the iPad slept, the connection hung) is sent again every 30 s, when the page comes back, and before it is left.
+const PUSHED = {};
 let cloudDb = null, cloudTimer = null, cloudBusy = false, cloudAgain = false, cloudReady = false;
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const isTester = () => !!PROFILE && !!PROFILE.test;
@@ -11883,7 +11886,7 @@ async function pushProfile(id) {
   const prof = PROFILES.find(p => p.id === id); if (!prof || !cloudDb) return;
   const st = id === (PROFILE && PROFILE.id) ? savedState() : localSave(id); if (!st) return;
   await profDoc(id).set({ name: prof.name, test: !!prof.test, json: JSON.stringify(st), savedAt: st.savedAt || 0, created: prof.created || 0 });
-  REMOTE_IDS.add(id);
+  REMOTE_IDS.add(id); PUSHED[id] = st.savedAt || 0;
 }
 async function flushCloud() {
   if (!cloudDb || !PROFILE) return;
@@ -11901,6 +11904,7 @@ function takeRemote(id, d) {
   if (!prof) { prof = { id, name: d.name, created: d.created || 0, savedAt: 0 }; PROFILES.push(prof); }
   prof.name = d.name; prof.test = !!d.test; REMOTE_IDS.add(id);
   const local = localSave(id), localAt = local ? local.savedAt || 0 : 0;
+  if (PROFILE && PROFILE.id === id && localAt > (d.savedAt || 0)) { PUSHED[id] = Math.min(PUSHED[id] || 0, d.savedAt || 0); clearTimeout(cloudTimer); cloudTimer = setTimeout(flushCloud, 500); }
   if ((d.savedAt || 0) > localAt && d.json) {
     lsSet(lsKey(id), d.json); prof.savedAt = d.savedAt;
     if (PROFILE && PROFILE.id === id && !P) { S = migrate(JSON.parse(d.json), id); PROFILE.name = d.name; PROFILE.test = !!d.test; testGrant(); if (currentScreen !== 'who') route(currentScreen); }
@@ -11936,6 +11940,9 @@ async function initCloud() {
     if (PROFILE && PROFILE.test && !DEV_OPEN) { PROFILE = null; lsDel(LS_ACTIVE); S = freshState(); }
     if (!PROFILE && !P) route('who'); else if (currentScreen === 'who') renderWho();
     // live updates from other devices
+    setInterval(() => { if (PROFILE && (S.savedAt || 0) > (PUSHED[PROFILE.id] || 0)) flushCloud(); }, 30000);
+    document.addEventListener('visibilitychange', () => { if (PROFILE && (S.savedAt || 0) > (PUSHED[PROFILE.id] || 0)) { clearTimeout(cloudTimer); flushCloud(); } });
+    window.addEventListener('pagehide', () => { if (PROFILE && (S.savedAt || 0) > (PUSHED[PROFILE.id] || 0)) flushCloud(); });
     db.collection('profiles').onSnapshot(qs => { qs.docChanges().forEach(ch => { if (ch.type === 'removed' || ch.doc.id === TEST_ID) return; takeRemote(ch.doc.id, ch.doc.data()); }); storeProfiles(); if (currentScreen === 'who') renderWho(); }, () => {});
   } catch (e) { cloudReady = true; if (currentScreen === 'who') renderWho(); }
 }
