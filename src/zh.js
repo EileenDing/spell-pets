@@ -329,7 +329,7 @@ function finishZh() {
   const p = ZH_PARTS[P.zhPart]; z.done[p.id + '-' + P.zhIdx] = 1;
   const sres = noteStreak('zh'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins = Math.round((S.coins + earned) * 10) / 10; S.earned = Math.round((S.earned + earned) * 10) / 10;
-  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right * ZH_WORD_X);   // a character counts 1.2 words for the weekend boss
+  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right * ZH_WORD_X); if (right) { const W = weekOf(today()); S.wkZh = S.wkZh || {}; S.wkZh[W] = (S.wkZh[W] || 0) + right; }   // raw characters, to check the count later   // a character counts 1.2 words for the weekend boss
   save(); renderHud(); SFX.coin(); if (firstToday) setTimeout(SFX.fanfare, 250);
   $('#roundLabel').textContent = '成绩'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   const partNow = zhPartDone(p);
