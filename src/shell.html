@@ -666,7 +666,7 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
   </header>
 
   <section id="scr-who" class="wrap" hidden>
-    <div class="panel"><input type="file" id="importFile" accept=".json,application/json" hidden><div class="whohead"><button class="btn small" id="whoBack">✕ Back</button></div><h1 class="whotitle">Who's playing?</h1><div id="whoBody"></div></div>
+    <div class="panel"><input type="file" id="importFile" accept=".json,application/json" hidden><div class="whohead"><button class="btn small" id="whoBack">✕ Back</button></div><h1 class="whotitle">Who's playing?</h1><div id="whoBody"></div><p class="center small muted verline">Version <span class="appver"></span></p></div>
   </section>
 
   <section id="scr-home" class="wrap">
@@ -709,6 +709,7 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
         <div class="setrow"><button class="btn small" id="exportAll">Download a backup of all players</button></div>
         <div class="setrow"><span class="small muted" id="accountLine" hidden></span> <button class="btn small" id="signOutBtn" hidden>Sign out</button></div>
         <div class="setrow"><button class="btn small" id="retest">Retake the level test</button></div>
+        <p class="small muted">Game version: <b class="appver"></b></p>
         <div class="testtools" id="testTools" hidden></div>
         <div class="setrow"><button class="btn small" id="reset">Reset all progress</button></div>
       </div>

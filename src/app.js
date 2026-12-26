@@ -1506,3 +1506,6 @@ function boot() {
   window.addEventListener('pagehide', () => { if (PROFILE) flushCloud(); });
 }
 loadSprites().then(boot);
+
+// the version of this build (src/build.sh): shown for grown-ups and on the Who's playing screen
+document.querySelectorAll('.appver').forEach(e => { e.textContent = typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'dev'; });

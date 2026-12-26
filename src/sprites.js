@@ -301,7 +301,8 @@ function renderPetRaw(pet, o = {}) {
       const need = fitWidth(kind, fitKey); if (need > PET_CW) { PET_CW = need; c.width = need; }
       const L = document.createElement('canvas'); L.width = PET_CW; L.height = PET_CH; const lx = L.getContext('2d', { willReadFrequently: true });
       drawFitted(lx, f, kind, fitKey);
-      if (skin === 'ltd' && LTD[kind]) recolorFur(lx, kind, LTD[kind].pal, LTD[kind].pat, fitKey); else if (skin && SKINS[skin]) recolorFur(lx, kind, SKINS[skin].pal, undefined, fitKey);
+      const prizeLook = look && fitKey === look && typeof SHOP !== 'undefined' && SHOP.some(i => i.slot === 'look' && i.key === look && i.drop);   // boss-prize outfits (Christmas, New Year) keep their own colours
+      if (prizeLook) {} else if (skin === 'ltd' && LTD[kind]) recolorFur(lx, kind, LTD[kind].pal, LTD[kind].pat, fitKey); else if (skin && SKINS[skin]) recolorFur(lx, kind, SKINS[skin].pal, undefined, fitKey);
       if (fitKey === 'bare' && o.blink) blinkAt(lx, bareGeom(kind));
       ctx.drawImage(L, 0, 0); return c;
     }

@@ -1,5 +1,6 @@
 // ================= WEEKEND BOSS (Dec 2026) =================
 // Saturday and Sunday a boss comes. Two players sit at one device and take turns, one word each, to knock down its health bar.
+//   (hearts and retry prices: see BOSS_HEARTS below)
 //   Level 1: 12 words (15 until Dec 21), opens when the team has got 150 words right this week (S.wk, goals.js). Drop: a Christmas look each (weekends 1-3).
 //   Level 2: 20 words, opens at 200 words and after level 1 is beaten. Drop: 2-3 Christmas Room things each.
 // The words are each player's own words from this week: the ones missed most (and hardest) first; if there aren't enough,
@@ -82,13 +83,15 @@ function bossWeek() {
   const first = W >= BOSS_FIRST_WEEK, open = first && dow >= 5;
   const lv = !won(1) ? 1 : !won(2) ? 2 : 0;                   // the next level to beat (0: both beaten)
   const ready = lv && total >= BOSS_LV[lv].need;
-  return { W, dow, total, open, first, lv, ready, won1: won(1), won2: won(2), mates: T ? T.got : [] };
+  const done5 = lv ? bossOutOfTries(bossLosses(lv, W, teamMembers().map(m => m.p.id))) : false;
+  return { W, dow, total, open, first, lv, ready: ready && !done5, done5, won1: won(1), won2: won(2), mates: T ? T.got : [] };
 }
 function bossStatusHtml(B) {
   const more = lv => Math.max(0, BOSS_LV[lv].need - B.total);
   if (!B.first) return `<p class="note">The first boss comes on <b>Saturday, December 26</b>! This week's words count from next Monday: <b>${BOSS_LV[1].need}</b> words together wake level 1, <b>${BOSS_LV[2].need}</b> open level 2.</p>`;
   if (!B.open) return `<p class="note">A boss comes on Saturday! Your team has <b>${B.total}</b> words this week. ${more(1) ? `<b>${more(1)}</b> more wake level 1` : 'Level 1 is ready'}${more(2) ? `, <b>${more(2)}</b> more open level 2.` : ' and level 2 is ready too!'}</p>`;
   if (!B.lv) return `<p class="good">You beat both bosses this weekend! A new boss comes next Saturday.</p>`;
+  if (B.done5) return `<p class="note">You fought <b>${bossLv(B.lv).name}</b> ${BOSS_MAX_TRIES} times this weekend. It's resting now. A new boss comes next Saturday!</p>`;
   if (B.lv === 1 && !B.ready) return `<p class="note">The boss is here, but it's still asleep. Your team needs <b>${more(1)}</b> more word${more(1) === 1 ? '' : 's'} this week to wake level 1 (${B.total} of ${BOSS_LV[1].need}).</p>`;
   if (B.lv === 1) return `<p class="note"><b>Level 1: ${bossLv(1).name}</b> is here! Sit together and take turns: ${BOSS_LV[1].words} words knock it out.${more(2) ? ` <b>${more(2)}</b> more words this week open level 2.` : ' Level 2 is open too!'}</p>`;
   if (!B.ready) return `<p class="note">You beat level 1! You need <b>${more(2)}</b> more word${more(2) === 1 ? '' : 's'} this week to open <b>level 2</b> (${B.total} of ${BOSS_LV[2].need}). Play a session, then come back before Sunday ends!</p>`;
@@ -139,7 +142,10 @@ function bossPickMate() {
 // so a fight with no misses gets struck 3 times on level 1 (12 words) and 5 times on level 2 (20 words). Each player
 // starts every fight with 3 hearts. All hearts gone: the boss wins this time. Fighting again costs each player coins:
 // $10 the first time, $15 the second, $5 more each time after (per level, per week). A right word makes the boss flash.
-const BOSS_STRIKE_EVERY = 4, BOSS_HEARTS = 3;
+// Dec 26: level 2 gives every player 4 hearts (level 1: 3). A lost fight: the next try costs $5 for the team, then $10,
+// $15, $20 (split between the players), and a boss can be fought at most 5 times a week (per level).
+const BOSS_STRIKE_EVERY = 4, BOSS_HEARTS = 3, BOSS_MAX_TRIES = 5;
+const bossHearts = lv => lv === 2 ? 4 : BOSS_HEARTS;
 const bossStrikeEvery = () => BOSS_STRIKE_EVERY;
 let BOSS = null;
 function bossStart(lv, mateId) {
@@ -147,7 +153,7 @@ function bossStart(lv, mateId) {
   const players = [{ id: PROFILE.id, name: PROFILE.name, st: S }].concat(mate && mst ? [{ id: mate.id, name: mate.name, st: mst }] : []);
   const nMe = players.length > 1 ? Math.ceil(L.words / 2) : L.words;
   players[0].q = bossWords(S, nMe, W); if (players[1]) players[1].q = bossWords(mst, L.words - nMe, W);
-  players.forEach(p => { p.pet = (p.st.pets || [])[p.st.active || 0] || null; p.hp = p.max = BOSS_HEARTS * 2; });   // in half hearts
+  players.forEach(p => { p.pet = (p.st.pets || [])[p.st.active || 0] || null; p.hp = p.max = bossHearts(lv) * 2; });   // in half hearts
   BOSS = { lv, W, hp: L.words, max: L.words, players, turn: 0, typed: '', busy: false, hits: 0, tries: 0, strikes: 0, mate: mateId };
   route('boss'); bossNext(true);
 }
@@ -179,7 +185,10 @@ function bossStrike() {
 }
 // ---- losing, and paying to fight again ----
 const bossLosses = (lv, W, ids) => Math.max(0, ...ids.map(id => { const st = id === PROFILE.id ? S : friendSave(id); const b = st && st.boss; return b && b.w === W && b.lost ? b.lost[lv] || 0 : 0; }));
-const bossAgainCost = n => n <= 0 ? 0 : 10 + 5 * (n - 1);
+const bossTeamCost = n => n <= 0 ? 0 : 5 * n;                                   // the whole team's price after n lost fights
+const bossAgainCost = (n, k = 2) => Math.round(bossTeamCost(n) / Math.max(1, k) * 10) / 10;   // each player's share
+const bossOutOfTries = n => n >= BOSS_MAX_TRIES;
+const bossPriceTxt = (n, k) => bossOutOfTries(n) ? `That was try ${BOSS_MAX_TRIES} of ${BOSS_MAX_TRIES}. No more fights with this boss this week.` : `Fighting again costs ${coinAmt(bossTeamCost(n))}${k > 1 ? ` together (${coinAmt(bossAgainCost(n, k))} each)` : ''}. Try ${n + 1} of ${BOSS_MAX_TRIES}.`;
 const noteLoss = (st, W, lv, n) => { if (!st.boss || st.boss.w !== W) st.boss = { w: W, done: {} }; st.boss.lost = st.boss.lost || {}; st.boss.lost[lv] = Math.max(st.boss.lost[lv] || 0, n); };
 // change a partner's save from this device (their prize, their coins): the newest copy, changed, saved here and online
 async function editPartner(pid, fn) {
@@ -194,13 +203,14 @@ async function editPartner(pid, fn) {
 }
 // start a fight; after a lost one this week, each player pays first
 function bossTry(lv, mateId) {
-  const W = weekOf(today()), ids = [PROFILE.id].concat(mateId ? [mateId] : []), cost = bossAgainCost(bossLosses(lv, W, ids));
+  const W = weekOf(today()), ids = [PROFILE.id].concat(mateId ? [mateId] : []), lost = bossLosses(lv, W, ids), cost = bossAgainCost(lost, ids.length);
+  if (bossOutOfTries(lost)) { openModal(`<h2 class="mtitle">${esc(bossLv(lv).name)} has had enough for this week</h2><p class="center">You fought it ${BOSS_MAX_TRIES} times. A new boss comes next Saturday!</p><div class="row"><button class="btn" id="baNo">OK</button></div>`); $('#baNo').addEventListener('click', () => closeModal(true)); return; }
   if (!cost) return bossStart(lv, mateId);
   const mate = mateId && PROFILES.find(p => p.id === mateId), mst = mateId && friendSave(mateId), short = [];
   if (S.coins < cost) short.push(`${PROFILE.name} needs $${money(cost - S.coins)} more`);
   if (mst && (mst.coins || 0) < cost) short.push(`${mate.name} needs $${money(cost - (mst.coins || 0))} more`);
   openModal(`<h2 class="mtitle">Fight ${esc(bossLv(lv).name)} again?</h2><div class="center"><img class="pxi bossbig ${bossCls(lv)}" src="${bossPic(lv)}" alt=""></div>
-    <p class="center">It costs <b>${coinAmt(cost)} each</b>${mate ? ` (${esc(PROFILE.name)} and ${esc(mate.name)})` : ''}. Your hearts come back full.</p>
+    <p class="center">Try ${lost + 1} of ${BOSS_MAX_TRIES}. It costs <b>${coinAmt(bossTeamCost(lost))}</b>${mate ? ` together: <b>${coinAmt(cost)} each</b> (${esc(PROFILE.name)} and ${esc(mate.name)})` : ''}. Your hearts come back full.</p>
     ${short.length ? `<p class="center bad">${esc(short.join('. '))}. Spell more words to earn coins!</p>` : ''}
     <div class="row">${short.length ? '' : `<button class="btn go big" id="baPay">Pay and fight!</button>`}<button class="btn" id="baNo">Not now</button></div>`);
   $('#baNo').addEventListener('click', () => closeModal(true));
@@ -212,15 +222,15 @@ function bossTry(lv, mateId) {
 }
 function bossLose() {
   const B = BOSS, L = bossLv(B.lv); BOSS = null; SFX.bad();
-  const ids = B.players.map(p => p.id), n = bossLosses(B.lv, B.W, ids) + 1, cost = bossAgainCost(n);
+  const ids = B.players.map(p => p.id), n = bossLosses(B.lv, B.W, ids) + 1;
   noteLoss(S, B.W, B.lv, n); save();
   if (B.mate) editPartner(B.mate, st => noteLoss(st, B.W, B.lv, n)).catch(e => console.warn('boss loss', e));
   $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">${esc(L.name)} won this time!</h2>
     <div class="center"><img class="pxi bossbig ${bossCls(B.lv)}" src="${bossPic(B.lv)}" alt=""></div>
     <p class="center">You knocked off <b>${B.max - B.hp}</b> of its ${B.max} health. Remember the words it showed you!</p>
-    <p class="center">Fighting again costs ${coinAmt(cost)} each.</p>
-    <div class="row"><button class="btn go big" id="bAgain">Try again</button><button class="btn" id="bHome">Home</button></div></div>`;
-  $('#bAgain').addEventListener('click', () => bossTry(B.lv, B.mate)); $('#bHome').addEventListener('click', () => route('home'));
+    <p class="center">${bossPriceTxt(n, ids.length)}</p>
+    <div class="row">${bossOutOfTries(n) ? '' : '<button class="btn go big" id="bAgain">Try again</button>'}<button class="btn" id="bHome">Home</button></div></div>`;
+  const ag = $('#bAgain'); if (ag) ag.addEventListener('click', () => bossTry(B.lv, B.mate)); $('#bHome').addEventListener('click', () => route('home'));
 }
 function renderBoss(strike) {
   const B = BOSS, L = bossLv(B.lv), p = bossCur(), w = BY_ID[p.q[0]], next = bossStrikeEvery(B) - (B.tries + 1) % bossStrikeEvery(B);

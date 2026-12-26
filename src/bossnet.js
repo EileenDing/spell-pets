@@ -29,13 +29,14 @@ function bossNetInit() {
 // ---- starting: invite, join ----
 function bossNetInvite(lv, mateId) {
   const W = weekOf(today()), L = BOSS_LV[lv], mate = PROFILES.find(p => p.id === mateId), mst = friendSave(mateId) || {};
-  const ids = [PROFILE.id, mateId], n = bossLosses(lv, W, ids), cost = bossAgainCost(n);
+  const ids = [PROFILE.id, mateId], n = bossLosses(lv, W, ids), cost = bossAgainCost(n, 2);
+  if (bossOutOfTries(n)) { openModal(`<h2 class="mtitle">${esc(bossLv(lv).name)} has had enough for this week</h2><p class="center">You fought it ${BOSS_MAX_TRIES} times. A new boss comes next Saturday!</p><div class="row"><button class="btn" id="bnOk">OK</button></div>`); $('#bnOk').addEventListener('click', () => closeModal(true)); return; }
   const short = [];
   if (S.coins < cost) short.push(`${PROFILE.name} needs $${money(cost - S.coins)} more`);
   if ((mst.coins || 0) < cost) short.push(`${mate.name} needs $${money(cost - (mst.coins || 0))} more`);
-  if (short.length) { openModal(`<h2 class="mtitle">Not enough coins</h2><p class="center">Fighting again costs <b>${coinAmt(cost)} each</b>.</p><p class="center bad">${esc(short.join('. '))}.</p><div class="row"><button class="btn" id="bnOk">OK</button></div>`); $('#bnOk').addEventListener('click', () => closeModal(true)); return; }
-  const hp = L.words, me = { id: PROFILE.id, name: PROFILE.name, pet: netPet(S), q: bossWords(S, Math.ceil(hp / 2), W), hp: BOSS_HEARTS * 2, max: BOSS_HEARTS * 2 };
-  const them = { id: mateId, name: mate.name, pet: netPet(mst), q: [], hp: BOSS_HEARTS * 2, max: BOSS_HEARTS * 2 };
+  if (short.length) { openModal(`<h2 class="mtitle">Not enough coins</h2><p class="center">This try costs <b>${coinAmt(cost)} each</b>.</p><p class="center bad">${esc(short.join('. '))}.</p><div class="row"><button class="btn" id="bnOk">OK</button></div>`); $('#bnOk').addEventListener('click', () => closeModal(true)); return; }
+  const hp = L.words, me = { id: PROFILE.id, name: PROFILE.name, pet: netPet(S), q: bossWords(S, Math.ceil(hp / 2), W), hp: bossHearts(lv) * 2, max: bossHearts(lv) * 2 };
+  const them = { id: mateId, name: mate.name, pet: netPet(mst), q: [], hp: bossHearts(lv) * 2, max: bossHearts(lv) * 2 };
   const d = { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), W, lv, status: 'invite', host: PROFILE.id, mate: mateId, cost, lossN: n + 1,
     created: Date.now(), seq: 0, players: [me, them], hp, max: hp, turn: 0, tries: 0, strikes: 0, ev: null };
   BOSS = null; netRoute(); netWrite(d);
@@ -46,7 +47,7 @@ function netAskJoin(d) {
   const host = d.players[0], short = S.coins < d.cost;
   openModal(`<h2 class="mtitle">${esc(host.name)} wants to fight with you!</h2><div class="center"><img class="pxi bossbig ${bossCls(d.lv)}" src="${bossPic(d.lv)}" alt=""></div>
     <p class="center"><b>Level ${d.lv}: ${esc(bossLv(d.lv).name)}</b>. You each fight on your own ${'device'} and take turns, one word each.</p>
-    ${d.cost ? `<p class="center">It costs <b>${coinAmt(d.cost)} each</b> this time.</p>` : ''}${short ? `<p class="center bad">You need $${money(d.cost - S.coins)} more. Spell more words to earn coins!</p>` : ''}
+    ${d.cost ? `<p class="center">Try ${d.lossN} of ${BOSS_MAX_TRIES}: it costs <b>${coinAmt(d.cost)} each</b> this time.</p>` : ''}${short ? `<p class="center bad">You need $${money(d.cost - S.coins)} more. Spell more words to earn coins!</p>` : ''}
     <div class="row">${short ? '' : '<button class="btn go big" id="bnJoin">Join the fight!</button>'}<button class="btn" id="bnNo">Not now</button></div>`);
   $('#bnNo').addEventListener('click', () => { closeModal(true); NET.declined[d.id] = 1; const x = NET.d; if (x && x.id === d.id && x.status === 'invite') { x.status = 'no'; netWrite(x); } });
   const j = $('#bnJoin'); if (j) j.addEventListener('click', () => { closeModal(true); netJoin(d.id); });
@@ -244,13 +245,13 @@ function netLost(d) {
   if (!(b && b.lost && (b.lost[d.lv] || 0) >= d.lossN)) { noteLoss(S, d.W, d.lv, d.lossN); save(); }
   if (!here) return;
   clearTimeout(NET.anim); BOSS = null;
-  const L = bossLv(d.lv), cost = bossAgainCost(d.lossN), other = d.players[1 - netMe(d)];
+  const L = bossLv(d.lv), other = d.players[1 - netMe(d)];
   $('#bossBody').innerHTML = `<div class="panel results bosswin"><h2 class="rt center">${esc(L.name)} won this time!</h2>
     <div class="center"><img class="pxi bossbig ${bossCls(d.lv)}" src="${bossPic(d.lv)}" alt=""></div>
     <p class="center">Together you knocked off <b>${d.max - d.hp}</b> of its ${d.max} health. Remember the words it showed you!</p>
-    <p class="center">Fighting again costs ${coinAmt(cost)} each.</p>
-    <div class="row"><button class="btn go big" id="bAgain">Try again together</button><button class="btn" id="bHome">Home</button></div></div>`;
-  $('#bAgain').addEventListener('click', () => bossNetInvite(d.lv, other.id)); $('#bHome').addEventListener('click', () => route('home'));
+    <p class="center">${bossPriceTxt(d.lossN, 2)}</p>
+    <div class="row">${bossOutOfTries(d.lossN) ? '' : '<button class="btn go big" id="bAgain">Try again together</button>'}<button class="btn" id="bHome">Home</button></div></div>`;
+  const ag = $('#bAgain'); if (ag) ag.addEventListener('click', () => bossNetInvite(d.lv, other.id)); $('#bHome').addEventListener('click', () => route('home'));
 }
 // on the home screen: an invite that came while this player was busy
 function bossNetCheck() { if (netOn() && NET.d) netShow(NET.d); }
