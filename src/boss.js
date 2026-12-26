@@ -96,13 +96,19 @@ function bossStatusHtml(B) {
 }
 const bossPic = lv => { const L = bossLv(lv); return L.img ? imgSrc(L.img) : petURL({ kind: L.kind, ...L.look }); };
 const bossCls = lv => { const L = bossLv(lv); return (L.img ? 'drawn ' : '') + 'lv' + lv; };   // a drawn boss faces us (no flip); level 2 is bigger
+// a short always-visible line: how many more words open level 2 (the long note can be cut short on the iPad)
+function bossMeter(B) {
+  if (!B.first || B.won2) return '';
+  const need = BOSS_LV[2].need, left = Math.max(0, need - B.total), pct = Math.min(100, Math.round(B.total / need * 100));
+  return `<div class="bossmeter"><span>Level 2: ${left ? `<b>${left}</b> more word${left === 1 ? '' : 's'}` : '<b>open!</b>'} <span class="muted">(${B.total} / ${need})</span></span><i style="--p:${pct}%"></i></div>`;
+}
 function renderBossPanel() {
   const box = $('#bossPanel'); if (!box || !PROFILE) return;
   let B; try { B = bossWeek(); } catch (e) { console.warn('boss', e); box.hidden = true; return; }
   box.hidden = false;
   const lv = B.lv || 2;
   box.innerHTML = `<h2>Weekend boss</h2><div class="bossrow"><img class="pxi bossmini ${bossCls(lv)} ${B.open && B.ready ? '' : 'asleep'}" src="${bossPic(lv)}" alt=""><div>${bossStatusHtml(B)}
-    ${B.open && B.ready ? `<button class="btn go big" id="bossGo">Fight level ${B.lv}!</button>` : ''}</div></div>`;
+    ${B.open && B.ready ? `<button class="btn go big" id="bossGo">Fight level ${B.lv}!</button>` : ''}</div></div>${bossMeter(B)}`;
   const g = $('#bossGo'); if (g) g.addEventListener('click', bossPickMate);
   bossPopup(B);
 }

@@ -45,6 +45,7 @@ head = ('<meta name="viewport" content="width=device-width, initial-scale=1, vie
         '#scr-home.tiled .weekrow{gap:2px}#scr-home.tiled .weekrow>*{padding:2px 0;font-size:11px}'
         '#scr-home.tiled .eggrow{gap:8px;margin:0}#scr-home.tiled .eggrow .egg{width:38px;height:auto}#scr-home.tiled .zhegg-row{margin-top:4px;padding-top:4px}'
         '#scr-home.tiled .bosspanel img{max-width:64px;height:auto}'
+        '#scr-home.tiled #bossGo{font-size:16px;padding:6px 12px;min-height:0}#scr-home.tiled .bossmeter{margin-top:4px;font-size:12px}#scr-home.tiled .bossmeter i{display:none}'
         '#scr-home.tiled .chals{display:grid;grid-template-columns:1fr;gap:6px}#scr-home.tiled .chal{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:0}'
         '#scr-home.tiled .chal>div{flex:1;min-width:0}#scr-home.tiled .chal>div .small,#scr-home.tiled .chal>p{display:none}#scr-home.tiled .chal .btn{margin:0;width:auto}'
         '#scr-home.tiled .petstrip .petline{gap:6px;flex-wrap:wrap}#scr-home.tiled .petstrip .row{gap:6px;margin-top:6px}#scr-home.tiled .petstrip .btn{font-size:13px;padding:6px 8px}'
