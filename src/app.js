@@ -427,6 +427,7 @@ async function initCloud() {
     const remoteIds = new Set();
     snap.docs.forEach(doc => { if (doc.id === TEST_ID) return; remoteIds.add(doc.id); takeRemote(doc.id, doc.data()); });
     IS_OWNER = !!(user && await user.isOwner().catch(() => false));
+    if (typeof bossNetInit === 'function') bossNetInit();          // online boss fights (bossnet.js)
     if (IS_OWNER) { try { const t = await db.doc('dev/test').get(); if (t.exists) { remoteIds.add(TEST_ID); takeRemote(TEST_ID, { ...t.data(), test: true }); } } catch (e) {} }
     else { PROFILES = PROFILES.filter(p => !p.test); }
     // players made on this device before it could reach the database
@@ -675,7 +676,7 @@ function route(name) {
   if (name !== 'shop') TRY = null;
   ['who', 'home', 'play', 'shop', 'room', 'book', 'town', 'chal', 'deco', 'friends', 'visit', 'coll', 'boss', 'fish', 'aqua', 'place'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
   renderHud();
-  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua(); else if (name === 'place') renderPlace();
+  if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS && !(typeof NET !== 'undefined' && NET.route)) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua(); else if (name === 'place') renderPlace();
   window.scrollTo(0, 0);
 }
 function renderHud() {

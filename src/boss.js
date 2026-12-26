@@ -111,6 +111,7 @@ function renderBossPanel() {
     ${B.open && B.ready ? `<button class="btn go big" id="bossGo">Fight level ${B.lv}!</button>` : ''}</div></div>${bossMeter(B)}`;
   const g = $('#bossGo'); if (g) g.addEventListener('click', bossPickMate);
   bossPopup(B);
+  if (typeof bossNetCheck === 'function') bossNetCheck();
 }
 function bossPopup(B) {
   if (!B.open || S.bossPop === today() || !$('#modal').hidden || PROFILE.test) return;
@@ -125,11 +126,13 @@ function bossPickMate() {
   const B = bossWeek(); if (!B.open || !B.ready) return renderBossPanel();
   const others = teamMembers().filter(m => m.p.id !== PROFILE.id);
   if (!others.length) return bossTry(B.lv, null);
-  openModal(`<h2 class="mtitle">Who is fighting with you?</h2><p class="msub">Sit together at this ${'device'}. You take turns: one word each.</p>
-    <div class="row">${others.map(m => `<button class="btn go big" data-mate="${esc(m.p.id)}">${esc(m.p.name)}</button>`).join('')}</div>
+  const net = typeof netOn === 'function' && netOn();
+  openModal(`<h2 class="mtitle">Who is fighting with you?</h2><p class="msub">You take turns: one word each.</p>
+    ${others.map(m => `<div class="matepick"><b>${esc(m.p.name)}</b><div class="row"><button class="btn go" data-mate="${esc(m.p.id)}">Sit together here</button>${net ? `<button class="btn go" data-netmate="${esc(m.p.id)}">Online: on ${esc(m.p.name)}'s own ${'device'}</button>` : ''}</div></div>`).join('')}
     <p class="center small"><button class="linkbtn" id="bmCancel">Not now</button></p>`);
   $('#bmCancel').addEventListener('click', () => closeModal(true));
   document.querySelectorAll('[data-mate]').forEach(b => b.addEventListener('click', () => { closeModal(true); bossTry(B.lv, b.dataset.mate); }));
+  document.querySelectorAll('[data-netmate]').forEach(b => b.addEventListener('click', () => { closeModal(true); bossNetInvite(B.lv, b.dataset.netmate); }));
 }
 // The fight (Dec 21, 2026): every word tried (right or wrong) is a turn, one player after the other. Every 4 words the
 // boss strikes back and every player loses half a heart. The count is one word early (strikes after words 3, 7, 11, ...),
@@ -226,9 +229,11 @@ function renderBoss(strike) {
       <div class="bosshp"><i style="width:${B.hp / B.max * 100}%"></i><span>${B.hp} / ${B.max}</span></div>
       <img class="pxi bossbig ${bossCls(B.lv)}" id="bossImg" src="${bossPic(B.lv)}" alt="${esc(L.name)}">
       <p class="strikein">${strike ? '' : `\u26a0\ufe0f It strikes back in <b>${next}</b> word${next === 1 ? '' : 's'}`}</p>
-      <div class="bossteam">${B.players.map((q, i) => `<div class="bossp ${!strike && i === B.turn ? 'on' : ''} ${q.hp <= 0 ? 'ko' : ''} ${strike && (strike.hit === 'all' || strike.hit === i) ? 'hurt' : ''}">${q.pet ? `<img class="pxi" src="${petURL(q.pet)}" alt="">` : ''}<b>${esc(q.name)}</b><span class="hearts" aria-label="${heartsTxt(q.hp)}">${hearts(q)}</span><small>${q.hp > 0 ? `${q.q.length} left` : 'knocked out'}</small></div>`).join('')}</div>
+      <div class="bossteam">${B.players.map((q, i) => `<div class="bossp ${!(strike && strike.hit) && i === B.turn ? 'on' : ''} ${q.hp <= 0 || q.away ? 'ko' : ''} ${strike && (strike.hit === 'all' || strike.hit === i) ? 'hurt' : ''}">${q.pet ? `<img class="pxi" src="${petURL(q.pet)}" alt="">` : ''}<b>${esc(q.name)}</b><span class="hearts" aria-label="${heartsTxt(q.hp)}">${hearts(q)}</span><small>${q.away ? 'away' : q.hp > 0 ? `${q.q.length} left` : 'knocked out'}</small></div>`).join('')}</div>
     </div>`;
+  if (strike && strike.watch) { $('#bossBody').innerHTML = arena + '<div class="fb" id="bFb" aria-live="polite"></div>'; return; }   // online: a move being shown
   if (strike) { $('#bossBody').innerHTML = arena + '<div id="bStrike" aria-live="assertive"></div>'; return; }
+  if (B.net && (B.turn !== B.me || B.players[B.me].away)) { $('#bossBody').innerHTML = arena + netWatchHtml(B); netWireWatch(); return; }   // online: the other player's turn
   $('#bossBody').innerHTML = arena + `
 <h2 class="center bossturn">${esc(p.name)}'s turn!</h2>
     ${hearBtns(w.w)}${cueLine(w)}
@@ -255,6 +260,7 @@ function bossCheck() {
   BOSS.busy = true; const p = bossCur(), id = p.q[0], w = BY_ID[id];
   const ok = w.alt.includes(BOSS.typed.toLowerCase().replace(/\u2019/g, "'"));
   bossTyped(ok ? 'ok' : 'no', w.w);
+  if (BOSS.net) { const typed = BOSS.typed; setTimeout(() => bossNetAttack(ok, id, typed), 350); return; }   // online: the move goes to the shared fight
   const img = $('#bossImg');
   if (ok) {
     p.q.shift(); BOSS.hp--; BOSS.hits++; SFX.shoot(); setTimeout(SFX.good, 120);
@@ -382,6 +388,13 @@ function claimBossDrops() {
 }
 function initBoss() {
   $('#bossQuit').addEventListener('click', () => {
+    if (BOSS && BOSS.net) {
+      const other = BOSS.players[1 - BOSS.me];
+      openModal(`<h2 class="mtitle">Leave the fight?</h2><p class="msub">${esc(other.name)} can keep fighting alone, and you can jump back in later.</p><div class="row"><button class="btn go" id="bqStay">Keep fighting</button><button class="btn" id="bqLeave">Leave</button></div>`);
+      $('#bqStay').addEventListener('click', () => closeModal(true)); $('#bqLeave').addEventListener('click', () => { closeModal(true); bossNetLeave(); });
+      return;
+    }
+    if (!BOSS && typeof NET !== 'undefined' && NET.d && NET.d.status === 'invite' && NET.d.host === (PROFILE && PROFILE.id)) { const x = NET.d; x.status = 'off'; netWrite(x); return route('home'); }
     if (!BOSS || !BOSS.hits) { BOSS = null; return route('home'); }
     openModal(`<h2 class="mtitle">Leave the fight?</h2><p class="msub">If you leave now, the boss gets all its health back.</p><div class="row"><button class="btn go" id="bqStay">Keep fighting</button><button class="btn" id="bqLeave">Leave</button></div>`);
     $('#bqStay').addEventListener('click', () => closeModal(true)); $('#bqLeave').addEventListener('click', () => { closeModal(true); BOSS = null; route('home'); });
@@ -390,7 +403,7 @@ function initBoss() {
     if (currentScreen !== 'boss' || !BOSS || !$('#modal').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Enter') { const nb = $('#bNext'); e.preventDefault(); if (nb) nb.click(); else bossKey('enter'); return; }
     if (e.key === 'Backspace') { e.preventDefault(); bossKey('back'); return; }
-    if (e.key === ' ') { e.preventDefault(); const w = BY_ID[bossCur().q[0]]; if (w) say(hearText(w)); return; }
+    if (e.key === ' ') { e.preventDefault(); if (BOSS.busy) return; const w = BY_ID[bossCur().q[0]]; if (w) say(hearText(w)); return; }
     if (/^[a-zA-Z']$/.test(e.key)) bossKey(e.key.toLowerCase());
   });
 }
