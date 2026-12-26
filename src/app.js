@@ -322,6 +322,9 @@ function migrate(o, id) {
   (f.pets || []).forEach(p => { p.items = p.items || {}; p.decor = p.decor || {}; p.shelter = p.shelter || 'box'; });
   // Dec 21, 2026: the page kept closing and neither boy could finish his lessons: 10 words each (20 for the team) toward
   // this week's weekend boss, once
+  // Dec 26: Chinese now counts each right round (0.3/0.3/0.4 x 1.2); today's lessons recounted by estimate, each missed character
+  // taken as 2 of 3 rounds right = 0.8 (Eddie 10 missed, Jasper 16 missed; the all-right ones were already counted at 1.2)
+  if (!f.zhCount1226 && (id === 'pmw8dtqk39nce' || id === 'pmw8f0i23u8q2')) { f.wk = f.wk || {}; f.wk['2026-12-21'] = Math.round(((f.wk['2026-12-21'] || 0) + (id === 'pmw8dtqk39nce' ? 8 : 12.8)) * 10) / 10; f.zhCount1226 = 1; }
   if (!f.wkGift1221 && (id === 'pmw8dtqk39nce' || id === 'pmw8f0i23u8q2')) { f.wk = f.wk || {}; f.wk['2026-12-21'] = (f.wk['2026-12-21'] || 0) + 10; f.wkGift1221 = 1; }
   if (!f.heal1221) { (f.pets || []).forEach(p => { p.full = 100; p.fedDay = today(); }); f.heal1221 = 1; }   // Dec 21, 2026: every pet of every player back to full health, once (on the next load)
   if (!f.perPetHomes && f.pets && f.pets.length) {

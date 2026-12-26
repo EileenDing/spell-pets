@@ -10198,7 +10198,9 @@ function initPlaces() {
     SFX.tap(); toast(S.mapLang === 'zh' ? `${s.zh}\u5feb\u5f00\u653e\u4e86\uff01` : `The ${s.en} is coming soon!`);
   });
 }
-const ZH_WORD_X = 1.2;                                          // each Chinese character counts as 1.2 boss words (1.1 on Dec 26 morning)
+// Weekend boss: a Chinese character counts by the rounds it got right, round 1 = 0.3, round 2 = 0.3, round 3 = 0.4,
+// times 1.2 (all three right = 1.2 words). From Dec 26, 2026; before that only all-three-right characters counted.
+const ZH_ROUND_W = [0.3, 0.3, 0.4], ZH_WORD_X = 1.2;
 // ================= 中文挑战 (grade 1–2 characters) =================
 // the four textbooks (data + recorded audio are stored by book)
 const ZH_BOOKS = [
@@ -10529,7 +10531,8 @@ function finishZh() {
   const p = ZH_PARTS[P.zhPart]; z.done[p.id + '-' + P.zhIdx] = 1;
   const sres = noteStreak('zh'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins = Math.round((S.coins + earned) * 10) / 10; S.earned = Math.round((S.earned + earned) * 10) / 10;
-  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right * ZH_WORD_X); if (right) { const W = weekOf(today()); S.wkZh = S.wkZh || {}; S.wkZh[W] = (S.wkZh[W] || 0) + right; }   // raw characters, to check the count later   // a character counts 1.2 words for the weekend boss
+  notePetDay(pet0); addBond(pet0, right); const zhW = P.items.reduce((s, it) => s + P.res[it.id].reduce((a, v, i) => a + (v === true ? ZH_ROUND_W[i] || 0 : 0), 0), 0) * ZH_WORD_X;
+  noteWeekWords(Math.round(zhW * 10) / 10); { const W = weekOf(today()); S.wkZh = S.wkZh || {}; S.wkZh[W] = (S.wkZh[W] || 0) + P.items.length; }   // S.wkZh: characters practised, to check the count later   // a character counts 1.2 words for the weekend boss
   save(); renderHud(); SFX.coin(); if (firstToday) setTimeout(SFX.fanfare, 250);
   $('#roundLabel').textContent = '成绩'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   const partNow = zhPartDone(p);
@@ -11829,6 +11832,9 @@ function migrate(o, id) {
   (f.pets || []).forEach(p => { p.items = p.items || {}; p.decor = p.decor || {}; p.shelter = p.shelter || 'box'; });
   // Dec 21, 2026: the page kept closing and neither boy could finish his lessons: 10 words each (20 for the team) toward
   // this week's weekend boss, once
+  // Dec 26: Chinese now counts each right round (0.3/0.3/0.4 x 1.2); today's lessons recounted by estimate, each missed character
+  // taken as 2 of 3 rounds right = 0.8 (Eddie 10 missed, Jasper 16 missed; the all-right ones were already counted at 1.2)
+  if (!f.zhCount1226 && (id === 'pmw8dtqk39nce' || id === 'pmw8f0i23u8q2')) { f.wk = f.wk || {}; f.wk['2026-12-21'] = Math.round(((f.wk['2026-12-21'] || 0) + (id === 'pmw8dtqk39nce' ? 8 : 12.8)) * 10) / 10; f.zhCount1226 = 1; }
   if (!f.wkGift1221 && (id === 'pmw8dtqk39nce' || id === 'pmw8f0i23u8q2')) { f.wk = f.wk || {}; f.wk['2026-12-21'] = (f.wk['2026-12-21'] || 0) + 10; f.wkGift1221 = 1; }
   if (!f.heal1221) { (f.pets || []).forEach(p => { p.full = 100; p.fedDay = today(); }); f.heal1221 = 1; }   // Dec 21, 2026: every pet of every player back to full health, once (on the next load)
   if (!f.perPetHomes && f.pets && f.pets.length) {

@@ -1,4 +1,6 @@
-const ZH_WORD_X = 1.2;                                          // each Chinese character counts as 1.2 boss words (1.1 on Dec 26 morning)
+// Weekend boss: a Chinese character counts by the rounds it got right, round 1 = 0.3, round 2 = 0.3, round 3 = 0.4,
+// times 1.2 (all three right = 1.2 words). From Dec 26, 2026; before that only all-three-right characters counted.
+const ZH_ROUND_W = [0.3, 0.3, 0.4], ZH_WORD_X = 1.2;
 // ================= 中文挑战 (grade 1–2 characters) =================
 // the four textbooks (data + recorded audio are stored by book)
 const ZH_BOOKS = [
@@ -329,7 +331,8 @@ function finishZh() {
   const p = ZH_PARTS[P.zhPart]; z.done[p.id + '-' + P.zhIdx] = 1;
   const sres = noteStreak('zh'), firstToday = sres === 'new' || sres === 'thawed';
   S.coins = Math.round((S.coins + earned) * 10) / 10; S.earned = Math.round((S.earned + earned) * 10) / 10;
-  notePetDay(pet0); addBond(pet0, right); noteWeekWords(right * ZH_WORD_X); if (right) { const W = weekOf(today()); S.wkZh = S.wkZh || {}; S.wkZh[W] = (S.wkZh[W] || 0) + right; }   // raw characters, to check the count later   // a character counts 1.2 words for the weekend boss
+  notePetDay(pet0); addBond(pet0, right); const zhW = P.items.reduce((s, it) => s + P.res[it.id].reduce((a, v, i) => a + (v === true ? ZH_ROUND_W[i] || 0 : 0), 0), 0) * ZH_WORD_X;
+  noteWeekWords(Math.round(zhW * 10) / 10); { const W = weekOf(today()); S.wkZh = S.wkZh || {}; S.wkZh[W] = (S.wkZh[W] || 0) + P.items.length; }   // S.wkZh: characters practised, to check the count later   // a character counts 1.2 words for the weekend boss
   save(); renderHud(); SFX.coin(); if (firstToday) setTimeout(SFX.fanfare, 250);
   $('#roundLabel').textContent = '成绩'; $('#pips').innerHTML = ''; $('#quitBar').hidden = true;
   const partNow = zhPartDone(p);
