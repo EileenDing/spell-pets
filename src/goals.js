@@ -20,7 +20,7 @@ function boxThingInfo(t) { const [kind, k] = t.split(':');
   return { name: x.name + (kind === 'w' ? ' wallpaper' : ' floor'), img: `<span class="swatch" style="background-image:url(${imgSrc((kind === 'w' ? 'wall-' : 'floor-') + k)})"></span>` }; }
 function noteWeekWords(n) {
   const w = weekOf(today()); S.wk = S.wk || {}; if (!S.wk0) S.wk0 = w;
-  if (!n) return; S.wk[w] = Math.round(((S.wk[w] || 0) + n) * 10) / 10;   // tenths: a Chinese character counts 1.1
+  if (!n) return; S.wk[w] = Math.round(((S.wk[w] || 0) + n) * 10) / 10;   // tenths: a Chinese character counts 1.2
   const ks = Object.keys(S.wk).sort(); while (ks.length > WK_KEEP) delete S.wk[ks.shift()];
 }
 function learnedSoFar(st) {
