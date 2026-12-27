@@ -268,6 +268,30 @@ function renderPet(pet, o = {}) {
   x.drawImage(raw, (CW - w) / 2, by - (by * k), w, h);
   return c;
 }
+// A legendary dragon or dog wearing an outfit: its own drawn picture (LG_FIT, fit/lg-<kind>-<n>.webp, assets/v31), if
+// that skin has one. The outfit is the costume, the look, or the one wardrobe item worn (with several, the hat's).
+function legendWorn(kind, skin, get, cos) {
+  if (typeof LG_FIT === 'undefined' || !skin || !skin.startsWith('lg:')) return null;
+  const id = skin.slice(3), L = LG_FIT[id]; if (!L) return null;
+  let key = cos ? get('costume') : get('look');
+  if (!key) { const one = ['hat', 'eyes', 'neck', 'back', 'body'].map(get).filter(Boolean); key = one.length === 1 ? FIT_KEY[one[0]] : one.length ? FIT_KEY[get('hat')] || FIT_KEY[one[0]] : null; }
+  const m = key && L.img[key]; if (!m) return null;
+  let f = FITIMG['lg-' + id];
+  if (!f) {
+    const im = new Image(); f = FITIMG['lg-' + id] = { im, ok: false };
+    im.onload = () => { f.ok = true; clearTimeout(fitTimer); fitTimer = setTimeout(() => window.onFitLoaded && window.onFitLoaded(), 120); };
+    im.src = 'fit/lg-' + id + '.webp';
+  }
+  return f.ok ? { f, m, base: L.base } : null;               // still loading: the plain legendary picture for a moment
+}
+function legendSparkle(ctx, kind, x, y, w, h) {
+  ctx.fillStyle = '#fff6b0';
+  for (let k = 0; k < 6; k++) {
+    const sx = x + 12 + hash(k * 31 + kind.length) * (w - 24), sy = y + 12 + hash(k * 17 + 3) * (h - 36);
+    if (ctx.getImageData(Math.round(sx), Math.round(sy), 1, 1).data[3] < 100) continue;
+    ctx.fillRect(sx - 1, sy - 5, 3, 11); ctx.fillRect(sx - 5, sy - 1, 11, 3);
+  }
+}
 function renderPetRaw(pet, o = {}) {
   const kind = pet.kind, im0 = SPR['pet-' + kind];
   const c = document.createElement('canvas'); c.width = PET_CW; c.height = PET_CH;
@@ -277,8 +301,17 @@ function renderPetRaw(pet, o = {}) {
   const get = k => (o[k] !== undefined ? o[k] : pet[k]);
   const skin = get('skin'), look = get('look'), cos = get('costume') && typeof COSTUMES !== 'undefined' && COSTUMES[get('costume')];
   const legend = legendSprite(kind, skin);
-  if (legend) {                                              // a legendary skin is a whole finished look: no clothes on top
-    const x = Math.max(0, Math.min(PET_CW - legend.width, G.ox + Math.round((im0.width - legend.width) / 2))), y = Math.max(0, G.oy + im0.height - legend.height);
+  if (legend) {                                              // a legendary skin is a whole finished look; the legendary dragons and dogs also have every outfit drawn on them
+    let x = Math.max(0, Math.min(PET_CW - legend.width, G.ox + Math.round((im0.width - legend.width) / 2))), y = Math.max(0, G.oy + im0.height - legend.height);
+    const lw = legendWorn(kind, skin, get, cos);
+    if (lw) {
+      const [w, h, cx, sx, sy] = lw.m, by = y + legend.height, k = Math.min(1, (by - 1) / h), dw = w * k, dh = h * k;
+      let xc = x + lw.base; const over = Math.max(cx * k - xc, xc - cx * k + dw - PET_CW, 0);   // a wide cape: grow the canvas evenly
+      if (over > 0) { const grow = Math.ceil(over * 2) + 4; PET_CW += grow; c.width = PET_CW; xc += grow / 2; }
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(lw.f.im, sx, sy, w, h, xc - cx * k, by - dh, dw, dh);
+      legendSparkle(ctx, kind, xc - cx * k, by - dh, dw, dh);
+      return c;
+    }
     ctx.drawImage(legend, x, y);
     ctx.fillStyle = '#fff6b0';
     for (let k = 0; k < 6; k++) {
@@ -288,7 +321,7 @@ function renderPetRaw(pet, o = {}) {
     }
     return c;
   }
-  // one thing worn and a drawn picture of it -> use the picture
+  // one thing worn and a drawn picture of it -> use the picture (for a legendary skin: legendWorn)
   const singles = ['hat', 'eyes', 'neck', 'back', 'body'].map(get).filter(Boolean);
   // a hat with its own drawn outfit (wizard robe, crown cape, party outfit) is worn as that whole picture, even with other things on
   const hatFit = ['wizard', 'crown', 'party'].includes(get('hat')) && singles.length > 1 ? FIT_KEY[get('hat')] : null;
