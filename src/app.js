@@ -363,7 +363,7 @@ let S = (PROFILE && localSave(PROFILE.id)) || freshState();
 // PUSHED[id]: the savedAt of the last copy that reached the cloud from this device. A save that did not get there
 // (the iPad slept, the connection hung) is sent again every 30 s, when the page comes back, and before it is left.
 // DIRTY: players saved on this device whose newest copy is not in the cloud yet (two kids can take turns on one iPad).
-const PUSHED = {}, DIRTY = new Set();
+const PUSHED = {}, DIRTY = new Set(), SYNC = { ok: {}, since: {} };   // SYNC: for the "saved online" chip (end of this file)
 let cloudDb = null, cloudTimer = null, cloudBusy = false, cloudAgain = false, cloudReady = false;
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const isTester = () => !!PROFILE && !!PROFILE.test;
@@ -381,6 +381,7 @@ function save() {
   S.savedAt = Date.now();
   if (!PROFILE) return;
   lsSet(lsKey(PROFILE.id), JSON.stringify(savedState()));
+  if (!SYNC.since[PROFILE.id]) SYNC.since[PROFILE.id] = Date.now();
   const e = PROFILES.find(p => p.id === PROFILE.id); if (e) { e.savedAt = S.savedAt; storeProfiles(); }
   DIRTY.add(PROFILE.id);
   if (cloudDb) { clearTimeout(cloudTimer); cloudTimer = setTimeout(flushCloud, 1500); }
@@ -395,7 +396,8 @@ async function pushProfile(id) {
   await profDoc(id).set({ name: prof.name, test: !!prof.test, json: JSON.stringify(st), savedAt: st.savedAt || 0, created: prof.created || 0 });
   REMOTE_IDS.add(id); PUSHED[id] = st.savedAt || 0;
   const now = id === (PROFILE && PROFILE.id) ? S.savedAt : (localSave(id) || {}).savedAt;
-  if ((now || 0) <= PUSHED[id]) DIRTY.delete(id);
+  if ((now || 0) <= PUSHED[id]) { DIRTY.delete(id); delete SYNC.since[id]; }
+  SYNC.ok[id] = Date.now(); renderSync();
 }
 async function flushCloud() {
   if (!cloudDb || (!PROFILE && !DIRTY.size)) return;      // with nobody playing: only copies this device must send back up
@@ -441,6 +443,7 @@ async function initCloud() {
     snap.docs.forEach(doc => { if (doc.id === TEST_ID) return; remoteIds.add(doc.id); takeRemote(doc.id, doc.data()); });
     IS_OWNER = !!(user && await user.isOwner().catch(() => false));
     if (typeof bossNetInit === 'function') bossNetInit();          // online boss fights (bossnet.js)
+    dailyBackup(snap.docs);                                         // once a day: a copy of everyone's saves (dev/backup-<weekday>)
     if (IS_OWNER) { try { const t = await db.doc('dev/test').get(); if (t.exists) { remoteIds.add(TEST_ID); takeRemote(TEST_ID, { ...t.data(), test: true }); } } catch (e) {} }
     else { PROFILES = PROFILES.filter(p => !p.test); }
     // players made on this device before it could reach the database
@@ -691,6 +694,7 @@ function route(name) {
   renderHud();
   if (name === 'who') renderWho(); else if (name === 'home') renderHome(); else if (name === 'shop') renderShop(); else if (name === 'room') renderRoom(); else if (name === 'book') renderBook(); else if (name === 'town') renderTown(); else if (name === 'chal') renderChal(); else if (name === 'deco') renderDeco(); else if (name === 'friends') renderFriends(); else if (name === 'visit') renderVisit(); else if (name === 'coll') renderColl(); else if (name === 'boss' && !BOSS && !(typeof NET !== 'undefined' && NET.route)) return route('home'); else if (name === 'fish') renderFishing(); else if (name === 'aqua') renderAqua(); else if (name === 'place') renderPlace();
   window.scrollTo(0, 0);
+  if (name === 'home' || name === 'who') setTimeout(() => typeof tryUpdate === 'function' && tryUpdate(), 600);   // a new version waiting: now is a good moment
 }
 function renderHud() {
   const st = liveStreak();
@@ -698,6 +702,7 @@ function renderHud() {
   $('#chipStreak').title = S.lastDay === today() ? 'You played today!' : freezeState() ? 'Streak frozen: play 2 different kinds of sessions today to unfreeze it' : 'Play one session today to keep your streak';
   $('#chipStreak').classList.toggle('lit', S.lastDay === today());
   $('#chipCoins').innerHTML = `${icon('coin', 'coin')}<span>$${money(S.coins)}</span>`;
+  renderSync();
   $('#chipWho').textContent = PROFILE ? PROFILE.name : 'Players'; $('#chipWho').hidden = currentScreen === 'who' && !PROFILE;
   $('#chipStreak').hidden = $('#chipCoins').hidden = !PROFILE;
 }
@@ -1522,3 +1527,54 @@ loadSprites().then(boot);
 
 // the version of this build (src/build.sh): shown for grown-ups and on the Who's playing screen
 document.querySelectorAll('.appver').forEach(e => { e.textContent = typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'dev'; });
+
+// ================= keeping every device's save up to date (Dec 27, 2026) =================
+// 1) The "saved online" chip: when this player's save last reached the family account; orange after 10 minutes
+//    of not getting there. 2) The page updates itself to a new version (version.txt, written by the build), only on
+//    the home or Who's playing screen, after sending its saves up. 3) Once a day a copy of everyone's saves goes to
+//    dev/backup-<weekday> (the last 7 days), so a lost save can be put back.
+function renderSync() {
+  const el = document.getElementById('chipSync'); if (!el) return;
+  if (!cloudDb || !PROFILE || PROFILE.test) { el.hidden = true; return; }
+  const id = PROFILE.id, wait = DIRTY.has(id) && SYNC.since[id], late = wait && Date.now() - SYNC.since[id] > 10 * 60e3;
+  const at = SYNC.ok[id] || (PROFILES.find(p => p.id === id) || {}).savedAt || 0;
+  el.hidden = false; el.classList.toggle('late', !!late);
+  el.innerHTML = late ? `<span>Not saved online yet</span>` : wait ? `<span>Saving\u2026</span>` : `<span>\u2713 Saved online ${at ? new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span>`;
+  el.title = late ? 'This device could not reach the family account for a while. Check the internet; it keeps trying.' : 'Progress is saved to the family account.';
+}
+setInterval(renderSync, 20000);
+const APP_ID = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '').split(' ')[0];
+const UPD = { next: null };
+async function checkUpdate() {
+  if (!/^v\d+$/.test(APP_ID) || !/(github\.io|localhost)$/.test(location.hostname)) return;
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = (await r.text()).trim(); if (!/^v\d+$/.test(v) || +v.slice(1) <= +APP_ID.slice(1)) return;
+    let tries = 0; try { tries = +sessionStorage.getItem('spellpets-upd-' + v) || 0; } catch (e) {}
+    if (tries >= 2) return;                                   // the new page did not arrive yet (a cache): try again later, not in a loop
+    UPD.next = v; tryUpdate();
+  } catch (e) {}
+}
+function tryUpdate() {
+  const v = UPD.next; if (!v) return;
+  const busy = P || BOSS || !['home', 'who'].includes(currentScreen) || !$('#modal').hidden || (typeof NET !== 'undefined' && NET.d && NET.d.status === 'on' && netMine(NET.d));
+  if (busy) return;
+  UPD.next = null;
+  (async () => {
+    try { if (cloudDb && (PROFILE || DIRTY.size)) { clearTimeout(cloudTimer); await Promise.race([flushCloud(), new Promise(r => setTimeout(r, 4000))]); } } catch (e) {}
+    try { sessionStorage.setItem('spellpets-upd-' + v, String((+sessionStorage.getItem('spellpets-upd-' + v) || 0) + 1)); } catch (e) {}
+    location.replace(location.pathname + '?v=' + v);
+  })();
+}
+setTimeout(checkUpdate, 20000); setInterval(checkUpdate, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+async function dailyBackup(docs) {
+  if (!cloudDb || !IS_OWNER) return;
+  try {
+    const t = today(), ref = cloudDb.doc('dev/backup-' + new Date().getDay()), cur = await ref.get();
+    if (cur.exists && cur.data().day === t) return;
+    const profiles = {};
+    docs.forEach(d => { const x = d.data(); if (d.id !== TEST_ID && x && x.json) profiles[d.id] = { name: x.name, savedAt: x.savedAt || 0, json: x.json }; });
+    if (Object.keys(profiles).length) await ref.set({ day: t, at: Date.now(), profiles });
+  } catch (e) { console.warn('backup', e); }
+}

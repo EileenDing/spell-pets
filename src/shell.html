@@ -656,13 +656,14 @@ html, body, button, input, select { font-variant-ligatures: none; font-feature-s
 .zhegg-img { filter: hue-rotate(320deg) saturate(1.5); }
 .bossmeter{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:13px}.bossmeter i{display:block;height:8px;border:2px solid #2a2340;background:#fff;position:relative}.bossmeter i::after{content:'';position:absolute;inset:0;width:var(--p);background:#e0533f}
 .matepick{display:grid;gap:6px;margin:10px 0;padding:8px;border:3px solid var(--ink);background:#fff8e8}.matepick .row{flex-wrap:wrap}.netwait{display:grid;gap:10px;justify-items:center}.netwait .bossbig{max-height:200px}.hidden{display:none}
+.chip.sync{font-size:12px;background:#e8f7e8;color:#1f6b2a}.chip.sync.late{background:#ffe2b8;color:#8a4a00}
 </style>
 
 <div class="skylayer" aria-hidden="true"><img class="pxi sky" id="skyA" alt=""><img class="pxi sky" id="skyB" alt=""></div>
 <div class="wrap">
   <header class="hud">
     <button class="brand" id="brand">Spell<span>Pets</span></button>
-    <div class="chips"><button class="chip who" id="chipWho" title="Switch player">Players</button><span class="chip" id="chipStreak"></span><span class="chip" id="chipCoins"></span></div>
+    <div class="chips"><button class="chip who" id="chipWho" title="Switch player">Players</button><span class="chip" id="chipStreak"></span><span class="chip" id="chipCoins"></span><span class="chip sync" id="chipSync" hidden></span></div>
   </header>
 
   <section id="scr-who" class="wrap" hidden>

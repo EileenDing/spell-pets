@@ -22,3 +22,5 @@ PY
 # the iPad page: the same, with its pictures and fonts as separate files in a/
 cd ..
 rm -rf a && python3 src/firebase/build_ipad.py index.html ipad.html
+# the version the open pages check for (app.js checkUpdate): 'v<n>' from APP_VERSION
+python3 -c "import re;print(re.search(r\"const APP_VERSION = '(v[0-9]+)\", open('index.html', encoding='utf8').read()).group(1))" > version.txt
