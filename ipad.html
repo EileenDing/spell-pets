@@ -2605,7 +2605,7 @@ re2js/build/index.js:
 */
 </script>
 <script>
-const APP_VERSION = 'v97 · Dec 27, 2026 11:10 AM';
+const APP_VERSION = 'v98 · Dec 27, 2026 1:07 PM';
 // word | 3 look-alike choices | sentence with _ | correct form first, then 3 wrong forms
 const WORDS_RAW = {
 1: `all|al,ail,awl|We ate _ of the cookies.|all,alls,every,whole
@@ -11938,29 +11938,42 @@ function save() {
 async function pushProfile(id) {
   const prof = PROFILES.find(p => p.id === id); if (!prof || !cloudDb) return;
   const st = id === (PROFILE && PROFILE.id) ? savedState() : localSave(id); if (!st) return;
+  if ((REMOTE_E[id] || 0) > progressOf(st) + 0.05 && !prof.test) {        // the cloud has more progress than this old copy: take it instead
+    DIRTY.delete(id); const s = await profDoc(id).get(); if (s.exists) takeRemote(id, s.data(), progressOf(JSON.parse(s.data().json || '{}')) > progressOf(st) + 0.05);
+    return;
+  }
   await profDoc(id).set({ name: prof.name, test: !!prof.test, json: JSON.stringify(st), savedAt: st.savedAt || 0, created: prof.created || 0 });
   REMOTE_IDS.add(id); PUSHED[id] = st.savedAt || 0;
   const now = id === (PROFILE && PROFILE.id) ? S.savedAt : (localSave(id) || {}).savedAt;
   if ((now || 0) <= PUSHED[id]) DIRTY.delete(id);
 }
 async function flushCloud() {
-  if (!cloudDb || !PROFILE) return;
+  if (!cloudDb || (!PROFILE && !DIRTY.size)) return;      // with nobody playing: only copies this device must send back up
   if (cloudBusy) { cloudAgain = true; return; }
   cloudBusy = true;
-  try { const ids = [...new Set([PROFILE.id, ...DIRTY])]; for (const id of ids) await pushProfile(id); setCloudNote(''); } catch (e) { setCloudNote('Could not save online just now. Progress is kept on this device and will sync later.'); }
+  try { const ids = [...new Set([...(PROFILE ? [PROFILE.id] : []), ...DIRTY])]; for (const id of ids) await pushProfile(id); setCloudNote(''); } catch (e) { setCloudNote('Could not save online just now. Progress is kept on this device and will sync later.'); }
   cloudBusy = false;
   if (cloudAgain) { cloudAgain = false; flushCloud(); }
 }
 function setCloudNote(t) { const el = document.getElementById('cloudNote'); if (el) el.textContent = t; }
 // merge one remote profile doc into this device
-function takeRemote(id, d) {
+// Which copy of a player wins: the one with more progress (S.earned, lifetime coins, only ever goes up), then the newer.
+// A device that kept an old copy and saved it again later (a tab left open, an iPad that slept through a day of play
+// on another device) has a newer time but less progress, so it can no longer cover the real progress (Dec 23 and 27).
+const REMOTE_E = {};
+const progressOf = st => (st && +st.earned) || 0;
+function takeRemote(id, d, force) {
   if (!d || !d.name) return;
   let prof = PROFILES.find(p => p.id === id);
   if (!prof) { prof = { id, name: d.name, created: d.created || 0, savedAt: 0 }; PROFILES.push(prof); }
   prof.name = d.name; prof.test = !!d.test; REMOTE_IDS.add(id);
   const local = localSave(id), localAt = local ? local.savedAt || 0 : 0;
-  if (PROFILE && PROFILE.id === id && localAt > (d.savedAt || 0)) { DIRTY.add(id); clearTimeout(cloudTimer); cloudTimer = setTimeout(flushCloud, 500); }
-  if ((d.savedAt || 0) > localAt && d.json) {
+  let rem = null; try { rem = d.json ? JSON.parse(d.json) : null; } catch (e) {}
+  const rE = progressOf(rem), lE = id === (PROFILE && PROFILE.id) ? Math.max(progressOf(local), progressOf(S)) : progressOf(local);
+  REMOTE_E[id] = rE;
+  const moreHere = local && lE > rE + 0.05, moreThere = rem && rE > lE + 0.05;
+  if (!force && (moreHere || (!moreThere && PROFILE && PROFILE.id === id && localAt > (d.savedAt || 0)))) { DIRTY.add(id); clearTimeout(cloudTimer); cloudTimer = setTimeout(flushCloud, 500); return; }   // ours has more: send it back up
+  if ((force || moreThere || (d.savedAt || 0) > localAt) && d.json) {
     lsSet(lsKey(id), d.json); prof.savedAt = d.savedAt;
     if (PROFILE && PROFILE.id === id && !P) { S = migrate(JSON.parse(d.json), id); PROFILE.name = d.name; PROFILE.test = !!d.test; testGrant(); if (currentScreen !== 'who') route(currentScreen); }
     else if (PROFILE && !P && currentScreen === 'home' && typeof renderTeamGoal === 'function') { renderTeamGoal(); renderBossPanel(); }   // a brother's words move the team goal
